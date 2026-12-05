@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>タスク管理（モック）</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- ボード画面 -->
+  <div id="app">
+    <header class="app-header">タスク管理</header>
+    <main id="board" class="board"></main>
+  </div>
+
+  <!-- カード詳細画面（ボード画面の上に重ねる） -->
+  <div id="detail" class="overlay" hidden>
+    <div class="dialog detail" role="dialog" aria-modal="true" aria-label="カード詳細">
+      <div class="row">
+        <label for="detail-title">タイトル</label>
+        <input id="detail-title" type="text" maxlength="100" autocomplete="off">
+        <button id="detail-close" class="icon-button" type="button" aria-label="閉じる">×</button>
+      </div>
+      <div class="row">
+        <span class="row-name">ラベル</span>
+        <div id="detail-labels" class="label-buttons"></div>
+      </div>
+      <div class="row">
+        <label for="detail-due">期限</label>
+        <input id="detail-due" type="date">
+        <button id="detail-due-clear" class="sub-button" type="button">期限を消す</button>
+      </div>
+      <div class="row top">
+        <label for="detail-description">説明</label>
+        <textarea id="detail-description" rows="6" maxlength="1000"></textarea>
+      </div>
+      <div class="actions">
+        <button id="detail-delete" class="danger-button" type="button">削除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 削除の確認画面 -->
+  <div id="confirm" class="overlay front" hidden>
+    <div class="dialog confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-message">
+      <p id="confirm-message"></p>
+      <div class="actions">
+        <button id="confirm-ok" class="danger-button" type="button">削除</button>
+        <button id="confirm-cancel" class="sub-button" type="button">キャンセル</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 保存の失敗 -->
+  <div id="toast" class="toast" role="alert" hidden>保存できませんでした。</div>
+
+  <!-- 読み込みの失敗 -->
+  <div id="load-error" class="load-error" hidden>
+    <p>データを読み込めませんでした。</p>
+    <button id="reload" class="primary-button" type="button">再読み込み</button>
+  </div>
+
+  <!-- モック専用の操作（本番の画面には含めない） -->
+  <aside class="mock-panel">
+    <strong>モック専用</strong>
+    <label><input id="mock-fail-save" type="checkbox"> 保存を失敗させる</label>
+    <button id="mock-load-error" class="sub-button" type="button">読み込み失敗を表示</button>
+  </aside>
+
+  <script src="app.js"></script>
+</body>
+</html>
