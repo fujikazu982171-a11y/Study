@@ -79,7 +79,8 @@ flowchart LR
 ```
 backend/        Spring Boot のプロジェクト
 frontend/       React のプロジェクト
-compose.yaml    PostgreSQL の起動設定
+compose.yaml    PostgreSQL の起動設定（作成済み。使い方は backend/README.md）
+.env.example    .env の見本（.env は Git に登録しない）
 docs/           ドキュメント
 ```
 
