@@ -12,6 +12,7 @@ import {
   toColumns,
   type Columns,
 } from '../../utils/columns'
+import { AddListForm } from './AddListForm'
 import { BoardListColumn } from './BoardListColumn'
 import { CardDetail } from './CardDetail'
 import { sensors } from './sensors'
@@ -120,6 +121,7 @@ export function Board() {
             dragDisabled={moveCard.isPending || moveList.isPending}
           />
         ))}
+        <AddListForm />
         {openCard && (
           <CardDetail key={openCard.id} card={openCard} onClose={() => setOpenCardId(null)} />
         )}

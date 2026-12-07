@@ -71,6 +71,17 @@ export async function createCard(listId: number, title: string): Promise<void> {
   }
 }
 
+export async function createList(name: string): Promise<void> {
+  const response = await fetch('/api/lists', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  })
+  if (!response.ok) {
+    throw new Error(`POST /api/lists failed: ${response.status}`)
+  }
+}
+
 export async function updateListName(id: number, name: string): Promise<void> {
   const response = await fetch(`/api/lists/${id}`, {
     method: 'PATCH',

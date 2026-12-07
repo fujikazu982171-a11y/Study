@@ -1,0 +1,37 @@
+/* リストと同じ幅で、右端に置く */
+.open,
+.form {
+  flex: 0 0 272px;
+  border-radius: 8px;
+}
+
+.open {
+  padding: 10px 12px;
+  text-align: left;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  cursor: pointer;
+}
+
+.open:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.form {
+  padding: 8px;
+  background: #ebedf0;
+}
+
+.input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  font: inherit;
+}
+
+.error {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #b00020;
+}
