@@ -53,6 +53,11 @@ public class Card {
 		this.position = position;
 	}
 
+	/** タイトルを変える。他の項目は変えない */
+	void changeTitle(String title) {
+		this.title = title;
+	}
+
 	public Long getId() {
 		return id;
 	}

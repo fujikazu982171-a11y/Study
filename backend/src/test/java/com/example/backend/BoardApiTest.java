@@ -111,6 +111,42 @@ class BoardApiTest {
 		assertThat(countCards()).isEqualTo(3);
 	}
 
+	@Test
+	void titleIsUpdatedAndOtherValuesAreKept() {
+		assertThat(patchCard(2, "{\"title\": \"  　変更後　 \"}")).hasStatusOk().bodyJson()
+			.extractingPath("$.title").isEqualTo("変更後");
+		// 応答だけでなく、取り直しても保存されていることを確認する
+		var json = assertThat(mvc.get().uri("/api/cards/2")).bodyJson();
+		json.extractingPath("$.title").isEqualTo("変更後");
+		json.extractingPath("$.listId").isEqualTo(2);
+		json.extractingPath("$.position").isEqualTo(1);
+		json.extractingPath("$.description").isEqualTo("説明");
+		json.extractingPath("$.dueDate").isEqualTo("2026-01-31");
+		json.extractingPath("$.labels.length()").isEqualTo(2);
+	}
+
+	@Test
+	void invalidTitleOnUpdateReturns400AndIsNotChanged() {
+		var bodies = java.util.List.of("{}", "{\"title\": \"\"}", "{\"title\": \"　　　\"}",
+				"{\"title\": \"" + "a".repeat(101) + "\"}");
+		for (String body : bodies) {
+			assertThat(patchCard(2, body)).hasStatus(400);
+		}
+		assertThat(mvc.get().uri("/api/cards/2")).bodyJson().extractingPath("$.title").isEqualTo("a1");
+	}
+
+	@Test
+	void updatingUnknownCardReturns404() {
+		assertThat(patchCard(9999, "{\"title\": \"new\"}")).hasStatus(404);
+		assertThat(countCards()).isEqualTo(3);
+	}
+
+	private MockMvcTester.MockMvcRequestBuilder patchCard(long id, String body) {
+		return mvc.patch().uri("/api/cards/{id}", id)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(body);
+	}
+
 	private MockMvcTester.MockMvcRequestBuilder postCard(long listId, String body) {
 		return mvc.post().uri("/api/lists/{listId}/cards", listId)
 			.contentType(MediaType.APPLICATION_JSON)
