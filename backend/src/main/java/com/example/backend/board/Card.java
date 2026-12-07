@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
+import org.hibernate.annotations.DynamicUpdate;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -17,6 +19,8 @@ import jakarta.persistence.Table;
 /** カード（cards テーブル） */
 @Entity
 @Table(name = "cards")
+// 変えた列だけを更新する。タイトルと期限の保存が重なっても、互いに古い値で上書きしない
+@DynamicUpdate
 public class Card {
 
 	@Id
