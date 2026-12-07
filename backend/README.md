@@ -1,0 +1,38 @@
+# バックエンド
+
+Spring Boot で作る API。使う技術は[技術選定](../docs/design/tech-stack.md)に書く。
+
+データベース（PostgreSQL 18）には Docker で起動し、Spring Data JPA と Flyway でつなぐ。テーブルはまだない（設計後に Flyway の移行ファイルで作る）。
+
+## 必要なもの
+
+- JDK 25（Maven のインストールは要らない）
+- Docker Desktop（データベースとテストで使う）
+
+## データベースの用意
+
+プロジェクトの一番上のフォルダ（`compose.yaml` がある場所）で実行する。
+
+| したいこと | コマンド |
+|---|---|
+| 初回の準備 | `Copy-Item .env.example .env`（`.env` のパスワードは好きな値に変えてよい） |
+| 起動する | `docker compose up -d` |
+| 停止する | `docker compose stop` |
+| データも全部消して作り直す | `docker compose down -v` |
+
+`.env` のパスワードを変えた場合は、バックエンドを起動する前に環境変数 `DB_PASSWORD` を同じ値にする（`DB_URL`、`DB_USER` も同様に変えられる）。`.env` は Git に登録しない。
+
+## 使い方
+
+PowerShell で、この `backend` フォルダに移動して実行する。先にデータベースを起動しておく。
+
+| したいこと | コマンド |
+|---|---|
+| 起動する | `.\mvnw.cmd spring-boot:run` |
+| 停止する | 起動した画面で Ctrl + C |
+| テストする | `.\mvnw.cmd test`（Docker が動いている必要がある。テスト用のデータベースは自動で作られて消える） |
+
+起動したら、ブラウザで次のURLを開いて確認する。
+
+- <http://127.0.0.1:8080/api/health>: `{"status":"ok"}` なら、バックエンドが動いている
+- <http://127.0.0.1:8080/api/health/db>: `"status":"ok"` なら、データベースにつながっている（つながらないと 503）

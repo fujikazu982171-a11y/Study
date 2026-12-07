@@ -1,0 +1,243 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif;
+  font-size: 14px;
+  color: #1f2933;
+  background: #2f6690;
+}
+
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+#app { display: flex; flex-direction: column; height: 100vh; }
+
+.app-header {
+  padding: 12px 20px;
+  font-size: 18px;
+  font-weight: bold;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+/* ボード：リストを横に並べ、あふれたら横スクロール */
+.board {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 16px 90px;
+  overflow: auto;
+}
+
+.list {
+  flex: 0 0 272px;
+  padding: 8px;
+  background: #ebedf0;
+  border-radius: 8px;
+}
+
+.list-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin-bottom: 8px;
+  cursor: grab;
+}
+
+.list-name {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  font-weight: bold;
+  text-align: left;
+  overflow-wrap: anywhere;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+.list-name:hover { background: #dde0e5; }
+
+.cards { display: flex; flex-direction: column; gap: 8px; }
+
+.card {
+  padding: 8px 10px;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+.card:hover { outline: 2px solid #4c8dbf; }
+
+.card-labels { display: flex; gap: 4px; margin-bottom: 6px; }
+.card-label { width: 40px; height: 8px; border-radius: 4px; }
+.card-title { overflow-wrap: anywhere; }
+
+.due {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 1px 6px;
+  font-size: 12px;
+  color: #52606d;
+  border-radius: 4px;
+}
+.due.overdue { color: #fff; background: #c62828; }
+
+.red { background: #e5534b; }
+.yellow { background: #f2c037; }
+.green { background: #4caf6d; }
+.blue { background: #4285d6; }
+
+.add-button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 8px;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 4px;
+}
+.add-button:hover { background: #dde0e5; }
+
+.add-list { flex: 0 0 272px; }
+.add-list .add-button {
+  margin-top: 0;
+  padding: 10px 12px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
+}
+.add-list .add-button:hover { background: rgba(255, 255, 255, 0.35); }
+
+.inline-input {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 2px solid #4c8dbf;
+  border-radius: 4px;
+}
+.cards + .inline-input { margin-top: 8px; }
+
+/* ドラッグ＆ドロップ */
+.dragging { opacity: 0.4; }
+.placeholder {
+  background: rgba(0, 0, 0, 0.1);
+  border: 2px dashed #52606d;
+  border-radius: 6px;
+}
+.list-placeholder { flex: 0 0 272px; }
+
+/* ボタン */
+.icon-button {
+  padding: 2px 8px;
+  font-size: 18px;
+  line-height: 1.4;
+  background: none;
+  border: none;
+  border-radius: 4px;
+}
+.icon-button:hover { background: rgba(0, 0, 0, 0.1); }
+
+.primary-button, .sub-button, .danger-button {
+  padding: 6px 14px;
+  border: 1px solid #cbd2d9;
+  border-radius: 4px;
+  background: #fff;
+}
+.primary-button { color: #fff; background: #2f6690; border-color: #2f6690; }
+.danger-button { color: #fff; background: #c62828; border-color: #c62828; }
+
+/* 重ねて表示する画面 */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 60px 16px;
+  overflow: auto;
+  background: rgba(0, 0, 0, 0.5);
+}
+.overlay.front { z-index: 20; }
+
+.dialog {
+  width: 100%;
+  padding: 20px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+.detail { max-width: 520px; }
+.confirm { max-width: 400px; overflow-wrap: anywhere; }
+
+.row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.row.top { align-items: flex-start; }
+.row > label, .row-name { flex: 0 0 64px; font-weight: bold; }
+.row input[type="text"], .row textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid #9aa5b1;
+  border-radius: 4px;
+}
+.row input[type="date"] {
+  padding: 5px 8px;
+  border: 1px solid #9aa5b1;
+  border-radius: 4px;
+}
+.row textarea { resize: vertical; }
+
+.label-buttons { display: flex; gap: 8px; }
+.label-button {
+  min-width: 56px;
+  padding: 6px 8px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  opacity: 0.45;
+}
+/* 付いているラベル：濃い色、枠、チェック印 */
+.label-button[aria-pressed="true"] { opacity: 1; border-color: #1f2933; font-weight: bold; }
+.label-button[aria-pressed="true"]::before { content: "✓ "; }
+
+.actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+.toast {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  z-index: 30;
+  transform: translateX(-50%);
+  padding: 10px 20px;
+  color: #fff;
+  background: #8e1c1c;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.load-error {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #f5f7fa;
+}
+
+.mock-panel {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+  background: #fff8db;
+  border: 2px dashed #b08900;
+  border-radius: 6px;
+}
