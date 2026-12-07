@@ -1,4 +1,5 @@
 import type { BoardList } from '../../api/types'
+import { AddCardForm } from './AddCardForm'
 import { CardItem } from './CardItem'
 import styles from './BoardListColumn.module.css'
 
@@ -15,6 +16,7 @@ export function BoardListColumn({ list }: Props) {
           <CardItem key={card.id} card={card} />
         ))}
       </ul>
+      <AddCardForm listId={list.id} />
     </section>
   )
 }
