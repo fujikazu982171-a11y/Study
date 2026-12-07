@@ -15,13 +15,15 @@ import com.example.backend.board.Dtos.CreateCardRequest;
 import com.example.backend.board.Dtos.LabelDto;
 import com.example.backend.board.Dtos.ListDto;
 import com.example.backend.board.Dtos.ListNameDto;
+import com.example.backend.board.Dtos.ListPositionDto;
 import com.example.backend.board.Dtos.MoveCardRequest;
+import com.example.backend.board.Dtos.MoveListRequest;
 import com.example.backend.board.Dtos.UpdateCardRequest;
 import com.example.backend.board.Dtos.UpdateDescriptionRequest;
 import com.example.backend.board.Dtos.UpdateDueDateRequest;
 import com.example.backend.board.Dtos.UpdateListRequest;
 
-/** ボード・カード・ラベルの読み取りと、カードの登録・更新、リスト名の更新 */
+/** ボード・カード・ラベルの読み取りと、カードの登録・更新、リスト名の更新と並べ替え */
 @Service
 @Transactional(readOnly = true)
 public class BoardService {
@@ -149,6 +151,21 @@ public class BoardService {
 		return lists.findById(id).map(list -> {
 			list.changeName(request.name());
 			return ListNameDto.from(list);
+		});
+	}
+
+	/** リストを並べ替え、番号を1から付け直す。リストがなければ空を返す */
+	@Transactional
+	public Optional<ListPositionDto> moveList(Long id, MoveListRequest request) {
+		List<ListEntity> ordered = new ArrayList<>(lists.findAllByOrderByPositionAsc());
+		return ordered.stream().filter(list -> list.getId().equals(id)).findFirst().map(target -> {
+			ordered.remove(target);
+			// 右端より大きい番号を指定されたら、右端に置く
+			ordered.add(Math.min(request.position() - 1, ordered.size()), target);
+			for (int i = 0; i < ordered.size(); i++) {
+				ordered.get(i).moveTo(i + 1);
+			}
+			return new ListPositionDto(target.getId(), target.getPosition());
 		});
 	}
 
