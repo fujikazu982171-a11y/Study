@@ -1,0 +1,15 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', 'Yu Gothic UI', 'Meiryo', sans-serif;
+  font-size: 14px;
+  color: #1f2933;
+  background: #2f6690;
+}
+
+button {
+  font: inherit;
+}
