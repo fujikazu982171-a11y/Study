@@ -24,11 +24,11 @@ class MigrationTest {
 	}
 
 	@Test
-	void fourLabelsAreRegistered() {
+	void threePriorityLabelsAreRegistered() {
 		// 他のテストが追加するラベルは除いて確認する
 		List<String> colors = jdbc.queryForList(
-			"select color from labels where name in ('赤', '黄', '緑', '青') order by id", String.class);
-		assertThat(colors).containsExactly("red", "yellow", "green", "blue");
+			"select color from labels where name in ('高', '中', '低') order by id", String.class);
+		assertThat(colors).containsExactly("red", "yellow", "blue");
 	}
 
 	@Test

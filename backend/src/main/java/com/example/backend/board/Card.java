@@ -78,8 +78,9 @@ public class Card {
 		this.position = position;
 	}
 
-	/** ラベルを付ける。付いているラベルをもう一度付けても、増えない */
+	/** ラベル（優先度）を付ける。付けられるのは1つなので、別のラベルが付いていれば入れ替える */
 	void addLabel(Label label) {
+		labels.removeIf(own -> !own.equals(label));
 		labels.add(label);
 	}
 
