@@ -1,6 +1,6 @@
 // バックエンド backend/.../board/Dtos.java が返す JSON の形
 
-export type LabelColor = 'red' | 'yellow' | 'green' | 'blue'
+export type LabelColor = 'red' | 'yellow' | 'blue'
 
 export interface Label {
   id: number

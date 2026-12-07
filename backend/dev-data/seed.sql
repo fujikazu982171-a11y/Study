@@ -8,10 +8,9 @@ INSERT INTO lists (name, position) VALUES
     ('完了', 3);
 
 INSERT INTO labels (name, color) VALUES
-    ('緊急', 'red'),
-    ('確認待ち', 'yellow'),
-    ('完了済み', 'green'),
-    ('設計', 'blue');
+    ('高', 'red'),
+    ('中', 'yellow'),
+    ('低', 'blue');
 
 -- 期限は実行日からの相対日（期限切れ・今日・未来を常に含む）
 INSERT INTO cards (list_id, title, description, due_date, position) VALUES
@@ -23,10 +22,8 @@ INSERT INTO cards (list_id, title, description, due_date, position) VALUES
     (3, '環境を構築する',        'JDK と Docker を準備。',  CURRENT_DATE - 10, 1),
     (3, 'GitHubの運用を決める',  NULL,                      NULL,             2);
 
--- カード1=緊急+設計（複数ラベル）、2=確認待ち、4=設計、6=完了済み、7=完了済み。3と5はラベルなし
+-- 優先度は1枚に1つ。カード1=高、2=中、4=低。ほかは優先度なし
 INSERT INTO card_labels (card_id, label_id) VALUES
-    (1, 1), (1, 4),
+    (1, 1),
     (2, 2),
-    (4, 4),
-    (6, 3),
-    (7, 3);
+    (4, 3);
