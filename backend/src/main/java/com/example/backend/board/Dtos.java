@@ -42,6 +42,20 @@ public final class Dtos {
 		}
 	}
 
+	/** リスト名を更新するときに受け取る形 */
+	public record UpdateListRequest(@NotBlank @Size(max = 50) String name) {
+		public UpdateListRequest {
+			name = name == null ? null : name.strip();
+		}
+	}
+
+	/** リスト名を更新したあとに返す形。カードは含めない */
+	public record ListNameDto(Long id, String name) {
+		static ListNameDto from(ListEntity l) {
+			return new ListNameDto(l.getId(), l.getName());
+		}
+	}
+
 	public record LabelDto(Long id, String name, String color) {
 		static LabelDto from(Label l) {
 			return new LabelDto(l.getId(), l.getName(), l.getColor());

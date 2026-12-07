@@ -5,13 +5,6 @@
   border-radius: 8px;
 }
 
-.name {
-  margin: 0 0 8px;
-  padding: 4px 8px;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-
 .cards {
   display: flex;
   flex-direction: column;

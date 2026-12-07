@@ -1,0 +1,30 @@
+.heading {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.name,
+.input {
+  width: 100%;
+  padding: 4px 8px;
+  font: inherit;
+}
+
+.name {
+  text-align: left;
+  overflow-wrap: anywhere;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.name:hover {
+  background: #dfe1e6;
+}
+
+.error {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #b00020;
+}

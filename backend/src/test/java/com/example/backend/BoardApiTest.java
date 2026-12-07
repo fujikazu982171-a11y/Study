@@ -253,6 +253,40 @@ class BoardApiTest {
 		assertThat(mvc.delete().uri("/api/cards/1/labels/9999")).hasStatus(404);
 	}
 
+	@Test
+	void listNameIsStrippedAndSavedWithoutChangingOrderOrCards() {
+		assertThat(patchList(2, "{\"name\": \"  　今週　 \"}")).hasStatusOk().bodyJson()
+			.extractingPath("$.name").isEqualTo("今週");
+		var json = assertThat(mvc.get().uri("/api/board")).bodyJson();
+		json.extractingPath("$.lists[*].name").isEqualTo(java.util.List.of("今週", "B", "Empty"));
+		json.extractingPath("$.lists[0].cards[*].title").isEqualTo(java.util.List.of("a1", "a2"));
+	}
+
+	@Test
+	void listNameCanBe50Characters() {
+		assertThat(patchList(2, "{\"name\": \"" + "あ".repeat(50) + "\"}")).hasStatusOk();
+	}
+
+	@Test
+	void invalidListNameReturns400AndKeepsName() {
+		for (String body : new String[] { "{}", "{\"name\": null}", "{\"name\": \" 　 \"}",
+				"{\"name\": \"" + "a".repeat(51) + "\"}" }) {
+			assertThat(patchList(2, body)).hasStatus(400);
+		}
+		assertThat(mvc.get().uri("/api/board")).bodyJson().extractingPath("$.lists[0].name").isEqualTo("A");
+	}
+
+	@Test
+	void updatingUnknownListReturns404() {
+		assertThat(patchList(9999, "{\"name\": \"x\"}")).hasStatus(404);
+	}
+
+	private MockMvcTester.MockMvcRequestBuilder patchList(long id, String body) {
+		return mvc.patch().uri("/api/lists/{id}", id)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(body);
+	}
+
 	private MockMvcTester.MockMvcRequestBuilder patchCard(long id, String body) {
 		return mvc.patch().uri("/api/cards/{id}", id)
 			.contentType(MediaType.APPLICATION_JSON)

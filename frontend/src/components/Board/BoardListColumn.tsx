@@ -1,6 +1,7 @@
 import type { BoardList } from '../../api/types'
 import { AddCardForm } from './AddCardForm'
 import { CardItem } from './CardItem'
+import { ListName } from './ListName'
 import styles from './BoardListColumn.module.css'
 
 interface Props {
@@ -11,7 +12,7 @@ interface Props {
 export function BoardListColumn({ list, onOpenCard }: Props) {
   return (
     <section className={styles.list} aria-label={list.name}>
-      <h2 className={styles.name}>{list.name}</h2>
+      <ListName listId={list.id} name={list.name} />
       <ul className={styles.cards}>
         {list.cards.map((card) => (
           <CardItem key={card.id} card={card} onOpen={onOpenCard} />
