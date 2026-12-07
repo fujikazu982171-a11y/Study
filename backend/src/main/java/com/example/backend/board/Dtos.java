@@ -3,6 +3,8 @@ package com.example.backend.board;
 import java.time.LocalDate;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -26,6 +28,10 @@ public final class Dtos {
 			// 登録と同じく、前後の空白を取り除いてからチェックを受ける
 			title = title == null ? null : title.strip();
 		}
+	}
+
+	/** 期限を更新するときに受け取る形。null は期限の解除。項目そのものがない依頼は受け付けない */
+	public record UpdateDueDateRequest(@JsonProperty(required = true) LocalDate dueDate) {
 	}
 
 	public record LabelDto(Long id, String name, String color) {

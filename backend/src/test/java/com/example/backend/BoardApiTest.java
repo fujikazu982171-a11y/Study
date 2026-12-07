@@ -141,6 +141,44 @@ class BoardApiTest {
 		assertThat(countCards()).isEqualTo(3);
 	}
 
+	@Test
+	void dueDateIsSetAndOtherValuesAreKept() {
+		assertThat(putDueDate(2, "{\"dueDate\": \"2026-12-24\"}")).hasStatusOk();
+		var json = assertThat(mvc.get().uri("/api/cards/2")).bodyJson();
+		json.extractingPath("$.dueDate").isEqualTo("2026-12-24");
+		json.extractingPath("$.title").isEqualTo("a1");
+		json.extractingPath("$.description").isEqualTo("説明");
+		json.extractingPath("$.position").isEqualTo(1);
+		json.extractingPath("$.labels.length()").isEqualTo(2);
+	}
+
+	@Test
+	void nullRemovesDueDate() {
+		assertThat(putDueDate(2, "{\"dueDate\": null}")).hasStatusOk();
+		assertThat(mvc.get().uri("/api/cards/2")).bodyJson().extractingPath("$.dueDate").isNull();
+	}
+
+	@Test
+	void invalidDueDateReturns400AndIsNotChanged() {
+		// 項目がない依頼で、期限が消えないことも確認する
+		var bodies = java.util.List.of("{}", "{\"dueDate\": \"2026-02-30\"}", "{\"dueDate\": \"明日\"}");
+		for (String body : bodies) {
+			assertThat(putDueDate(2, body)).hasStatus(400);
+		}
+		assertThat(mvc.get().uri("/api/cards/2")).bodyJson().extractingPath("$.dueDate").isEqualTo("2026-01-31");
+	}
+
+	@Test
+	void updatingDueDateOfUnknownCardReturns404() {
+		assertThat(putDueDate(9999, "{\"dueDate\": null}")).hasStatus(404);
+	}
+
+	private MockMvcTester.MockMvcRequestBuilder putDueDate(long id, String body) {
+		return mvc.put().uri("/api/cards/{id}/due-date", id)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(body);
+	}
+
 	private MockMvcTester.MockMvcRequestBuilder patchCard(long id, String body) {
 		return mvc.patch().uri("/api/cards/{id}", id)
 			.contentType(MediaType.APPLICATION_JSON)

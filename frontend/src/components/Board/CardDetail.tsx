@@ -1,6 +1,7 @@
-import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { useRef, type KeyboardEvent, type MouseEvent } from 'react'
 import type { Card } from '../../api/types'
-import { useUpdateCard } from '../../api/useUpdateCard'
+import { useUpdateCard, useUpdateDueDate } from '../../api/useUpdateCard'
+import { useFieldSave } from './useFieldSave'
 import styles from './CardDetail.module.css'
 
 interface Props {
@@ -9,42 +10,29 @@ interface Props {
 }
 
 export function CardDetail({ card, onClose }: Props) {
-  const [title, setTitle] = useState(card.title)
   const updateCard = useUpdateCard(card.id)
-  // 送信中の保存。二重に送らないために覚えておく
-  const saving = useRef<Promise<boolean> | null>(null)
+  const updateDueDate = useUpdateDueDate(card.id)
+  const title = useFieldSave(card.title, (value) => updateCard.mutateAsync(value))
+  // 日付欄の「なし」は空文字。送るときに null にする
+  const dueDate = useFieldSave(card.dueDate ?? '', (value) =>
+    updateDueDate.mutateAsync(value || null),
+  )
+  const dueDateInput = useRef<HTMLInputElement>(null)
 
-  // 保存する。閉じてよければ true、失敗したら false を返す
-  function save(): Promise<boolean> {
-    if (saving.current) return saving.current
+  function saveTitle() {
+    const next = title.draft.trim()
+    return title.save(next === '' ? null : next)
+  }
 
-    const next = title.trim()
-    // 空欄や変更なしのときは送らず、変更前の内容に戻す
-    if (next === '' || next === card.title) {
-      setTitle(card.title)
-      return Promise.resolve(true)
-    }
-
-    saving.current = updateCard
-      .mutateAsync(next)
-      .then(
-        () => {
-          setTitle(next)
-          return true
-        },
-        () => {
-          setTitle(card.title)
-          return false
-        },
-      )
-      .finally(() => {
-        saving.current = null
-      })
-    return saving.current
+  function saveDueDate() {
+    // 年月日の一部だけを消した状態は、値が空になる。解除と区別して、変更前に戻す
+    const incomplete = dueDateInput.current?.validity.badInput
+    return dueDate.save(incomplete ? null : dueDate.draft)
   }
 
   async function close() {
-    if (await save()) onClose()
+    const results = await Promise.all([saveTitle(), saveDueDate()])
+    if (results.every(Boolean)) onClose()
   }
 
   function handleKeyDown(event: KeyboardEvent) {
@@ -80,9 +68,9 @@ export function CardDetail({ card, onClose }: Props) {
           <input
             className={styles.input}
             aria-label="タイトル"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            onBlur={() => void save()}
+            value={title.draft}
+            onChange={(event) => title.setDraft(event.target.value)}
+            onBlur={() => void saveTitle()}
             readOnly={updateCard.isPending}
             maxLength={100}
             autoFocus
@@ -97,7 +85,21 @@ export function CardDetail({ card, onClose }: Props) {
             ×
           </button>
         </div>
-        {updateCard.isError && (
+        <label className={styles.field}>
+          期限
+          {/* 入力の途中の値を送らないように、欄を離れたときと閉じるときに保存する */}
+          <input
+            ref={dueDateInput}
+            type="date"
+            className={styles.date}
+            value={dueDate.draft}
+            onChange={(event) => dueDate.setDraft(event.target.value)}
+            onBlur={() => void saveDueDate()}
+            readOnly={updateDueDate.isPending}
+            max="9999-12-31"
+          />
+        </label>
+        {(updateCard.isError || updateDueDate.isError) && (
           <p role="alert" className={styles.error}>
             保存できませんでした。
           </p>
