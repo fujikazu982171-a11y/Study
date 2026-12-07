@@ -1,0 +1,20 @@
+import type { BoardList } from '../../api/types'
+import { CardItem } from './CardItem'
+import styles from './BoardListColumn.module.css'
+
+interface Props {
+  list: BoardList
+}
+
+export function BoardListColumn({ list }: Props) {
+  return (
+    <section className={styles.list} aria-label={list.name}>
+      <h2 className={styles.name}>{list.name}</h2>
+      <ul className={styles.cards}>
+        {list.cards.map((card) => (
+          <CardItem key={card.id} card={card} />
+        ))}
+      </ul>
+    </section>
+  )
+}
