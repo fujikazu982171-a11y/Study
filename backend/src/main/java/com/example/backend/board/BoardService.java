@@ -1,5 +1,6 @@
 package com.example.backend.board;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -14,6 +15,7 @@ import com.example.backend.board.Dtos.CreateCardRequest;
 import com.example.backend.board.Dtos.LabelDto;
 import com.example.backend.board.Dtos.ListDto;
 import com.example.backend.board.Dtos.ListNameDto;
+import com.example.backend.board.Dtos.MoveCardRequest;
 import com.example.backend.board.Dtos.UpdateCardRequest;
 import com.example.backend.board.Dtos.UpdateDescriptionRequest;
 import com.example.backend.board.Dtos.UpdateDueDateRequest;
@@ -87,6 +89,40 @@ public class BoardService {
 			card.changeDescription(request.description());
 			return CardDto.from(card);
 		});
+	}
+
+	/**
+	 * カードを移動し、移動元と移動先の番号を1から付け直す。カードか移動先のリストがなければ空を返す。
+	 * 全体が1つのトランザクションなので、途中で失敗したら何も変わらない
+	 */
+	@Transactional
+	public Optional<CardDto> moveCard(Long id, MoveCardRequest request) {
+		if (!lists.existsById(request.listId())) {
+			return Optional.empty();
+		}
+		return cards.findWithLabelsById(id).map(card -> {
+			Long fromListId = card.getListId();
+			List<Card> source = new ArrayList<>(cards.findByListIdOrderByPositionAsc(fromListId));
+			source.remove(card);
+
+			boolean sameList = fromListId.equals(request.listId());
+			List<Card> destination = sameList ? source
+					: new ArrayList<>(cards.findByListIdOrderByPositionAsc(request.listId()));
+			// 末尾より大きい番号を指定されたら、末尾に置く
+			destination.add(Math.min(request.position() - 1, destination.size()), card);
+
+			if (!sameList) {
+				renumber(fromListId, source);
+			}
+			renumber(request.listId(), destination);
+			return CardDto.from(card);
+		});
+	}
+
+	private void renumber(Long listId, List<Card> ordered) {
+		for (int i = 0; i < ordered.size(); i++) {
+			ordered.get(i).moveTo(listId, i + 1);
+		}
 	}
 
 	/** カードにラベルを付ける。カードかラベルがなければ空を返す */

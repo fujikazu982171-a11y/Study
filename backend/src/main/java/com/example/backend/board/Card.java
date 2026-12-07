@@ -72,6 +72,12 @@ public class Card {
 		this.description = description;
 	}
 
+	/** 置き場所（どのリストの、上から何番目か）を変える */
+	void moveTo(Long listId, int position) {
+		this.listId = listId;
+		this.position = position;
+	}
+
 	/** ラベルを付ける。付いているラベルをもう一度付けても、増えない */
 	void addLabel(Label label) {
 		labels.add(label);

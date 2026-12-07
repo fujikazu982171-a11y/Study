@@ -5,7 +5,9 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /** APIでやり取りするJSONの形 */
@@ -40,6 +42,10 @@ public final class Dtos {
 			// 空白や改行だけなら、説明なしにそろえる
 			description = description == null || description.isBlank() ? null : description;
 		}
+	}
+
+	/** カードを移動するときに受け取る形。position は移動先のリストで上から何番目か（1から） */
+	public record MoveCardRequest(@NotNull Long listId, @NotNull @Min(1) Integer position) {
 	}
 
 	/** リスト名を更新するときに受け取る形 */

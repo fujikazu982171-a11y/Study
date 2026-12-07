@@ -19,6 +19,7 @@ import com.example.backend.board.Dtos.CardDto;
 import com.example.backend.board.Dtos.CreateCardRequest;
 import com.example.backend.board.Dtos.LabelDto;
 import com.example.backend.board.Dtos.ListNameDto;
+import com.example.backend.board.Dtos.MoveCardRequest;
 import com.example.backend.board.Dtos.UpdateCardRequest;
 import com.example.backend.board.Dtos.UpdateDescriptionRequest;
 import com.example.backend.board.Dtos.UpdateDueDateRequest;
@@ -61,6 +62,11 @@ public class BoardController {
 	@PatchMapping("/api/cards/{id}")
 	public CardDto updateCard(@PathVariable Long id, @Valid @RequestBody UpdateCardRequest request) {
 		return service.updateCard(id, request).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+	}
+
+	@PutMapping("/api/cards/{id}/position")
+	public CardDto moveCard(@PathVariable Long id, @Valid @RequestBody MoveCardRequest request) {
+		return service.moveCard(id, request).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 	}
 
 	@PutMapping("/api/cards/{id}/due-date")
