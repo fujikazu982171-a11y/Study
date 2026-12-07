@@ -27,8 +27,7 @@ const boardData: BoardData = {
           dueDate: daysFromToday(-3),
           position: 1,
           labels: [
-            { id: 1, name: '緊急', color: 'red' },
-            { id: 4, name: '設計', color: 'blue' },
+            { id: 1, name: '高', color: 'red' },
           ],
         },
         {
@@ -112,12 +111,11 @@ describe('Board', () => {
     expect(names).toEqual(['未着手', '作業中', '完了'])
   })
 
-  it('ラベルの色を名前つきで表示する', async () => {
+  it('優先度の色を名前つきで表示する', async () => {
     mockFetch(json(boardData))
     renderBoard()
     await screen.findByRole('region', { name: '未着手' })
-    expect(screen.getByLabelText('緊急')).toBeInTheDocument()
-    expect(screen.getByLabelText('設計')).toBeInTheDocument()
+    expect(screen.getByLabelText('優先度: 高')).toBeInTheDocument()
   })
 
   it('期限を表示し、期限切れだけを見分けられる', async () => {
