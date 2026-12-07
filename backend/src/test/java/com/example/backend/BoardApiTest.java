@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
@@ -65,6 +66,59 @@ class BoardApiTest {
 	void labelsAreReturned() {
 		var json = assertThat(mvc.get().uri("/api/labels")).hasStatusOk().bodyJson();
 		json.extractingPath("$[*].name").isEqualTo(java.util.List.of("赤", "青"));
+	}
+
+	@Test
+	void createdCardIsAddedToEndOfList() {
+		var json = assertThat(postCard(2, "{\"title\": \"new\"}")).hasStatus(201).bodyJson();
+		json.extractingPath("$.title").isEqualTo("new");
+		json.extractingPath("$.position").isEqualTo(3);
+		assertThat(mvc.get().uri("/api/board")).bodyJson()
+			.extractingPath("$.lists[0].cards[*].title")
+			.isEqualTo(java.util.List.of("a1", "a2", "new"));
+	}
+
+	@Test
+	void firstCardOfEmptyListGetsPosition1() {
+		assertThat(postCard(3, "{\"title\": \"first\"}")).hasStatus(201).bodyJson()
+			.extractingPath("$.position").isEqualTo(1);
+	}
+
+	@Test
+	void titleIsStrippedBeforeSaving() {
+		assertThat(postCard(3, "{\"title\": \"  　買い物　 \"}")).hasStatus(201).bodyJson()
+			.extractingPath("$.title").isEqualTo("買い物");
+	}
+
+	@Test
+	void titleOf100CharactersIsAccepted() {
+		assertThat(postCard(3, "{\"title\": \"" + "a".repeat(100) + "\"}")).hasStatus(201);
+	}
+
+	@Test
+	void invalidTitleReturns400AndIsNotSaved() {
+		var bodies = java.util.List.of("{}", "{\"title\": \"\"}", "{\"title\": \"　　　\"}",
+				"{\"title\": \"" + "a".repeat(101) + "\"}");
+		for (String body : bodies) {
+			assertThat(postCard(3, body)).hasStatus(400);
+		}
+		assertThat(countCards()).isEqualTo(3);
+	}
+
+	@Test
+	void unknownListReturns404AndIsNotSaved() {
+		assertThat(postCard(9999, "{\"title\": \"new\"}")).hasStatus(404);
+		assertThat(countCards()).isEqualTo(3);
+	}
+
+	private MockMvcTester.MockMvcRequestBuilder postCard(long listId, String body) {
+		return mvc.post().uri("/api/lists/{listId}/cards", listId)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(body);
+	}
+
+	private Integer countCards() {
+		return jdbc.queryForObject("SELECT COUNT(*) FROM cards", Integer.class);
 	}
 
 }

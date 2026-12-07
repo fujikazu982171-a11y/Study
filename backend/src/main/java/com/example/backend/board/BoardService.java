@@ -10,10 +10,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.example.backend.board.Dtos.BoardDto;
 import com.example.backend.board.Dtos.CardDto;
+import com.example.backend.board.Dtos.CreateCardRequest;
 import com.example.backend.board.Dtos.LabelDto;
 import com.example.backend.board.Dtos.ListDto;
 
-/** ボード・カード・ラベルの読み取り */
+/** ボード・カード・ラベルの読み取りと、カードの登録 */
 @Service
 @Transactional(readOnly = true)
 public class BoardService {
@@ -40,6 +41,19 @@ public class BoardService {
 
 	public Optional<CardDto> getCard(Long id) {
 		return cards.findWithLabelsById(id).map(CardDto::from);
+	}
+
+	/** カードをリストの末尾に登録する。リストがなければ空を返す */
+	@Transactional
+	public Optional<CardDto> createCard(Long listId, CreateCardRequest request) {
+		if (!lists.existsById(listId)) {
+			return Optional.empty();
+		}
+		int position = cards.findFirstByListIdOrderByPositionDesc(listId)
+			.map(card -> card.getPosition() + 1)
+			.orElse(1);
+		Card saved = cards.save(new Card(listId, request.title(), position));
+		return Optional.of(CardDto.from(saved));
 	}
 
 	public List<LabelDto> getLabels() {

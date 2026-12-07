@@ -5,14 +5,20 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.example.backend.board.Dtos.BoardDto;
 import com.example.backend.board.Dtos.CardDto;
+import com.example.backend.board.Dtos.CreateCardRequest;
 import com.example.backend.board.Dtos.LabelDto;
 
-/** 読み取りAPI */
+import jakarta.validation.Valid;
+
+/** ボードの読み取りと、カードの登録のAPI */
 @RestController
 public class BoardController {
 
@@ -30,6 +36,13 @@ public class BoardController {
 	@GetMapping("/api/cards/{id}")
 	public CardDto card(@PathVariable Long id) {
 		return service.getCard(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+	}
+
+	@PostMapping("/api/lists/{listId}/cards")
+	@ResponseStatus(HttpStatus.CREATED)
+	public CardDto createCard(@PathVariable Long listId, @Valid @RequestBody CreateCardRequest request) {
+		return service.createCard(listId, request)
+			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 	}
 
 	@GetMapping("/api/labels")
