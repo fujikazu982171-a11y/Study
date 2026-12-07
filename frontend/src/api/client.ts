@@ -19,6 +19,18 @@ export async function updateCardTitle(id: number, title: string): Promise<void> 
   }
 }
 
+// dueDate は "2026-12-10" の形。null は期限の解除
+export async function updateCardDueDate(id: number, dueDate: string | null): Promise<void> {
+  const response = await fetch(`/api/cards/${id}/due-date`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ dueDate }),
+  })
+  if (!response.ok) {
+    throw new Error(`PUT /api/cards/${id}/due-date failed: ${response.status}`)
+  }
+}
+
 export async function createCard(listId: number, title: string): Promise<void> {
   const response = await fetch(`/api/lists/${listId}/cards`, {
     method: 'POST',

@@ -22,13 +22,13 @@ function mockFetch(status = 200) {
   return fn
 }
 
-function renderDetail() {
+function renderDetail(shown: Card = card) {
   const client = new QueryClient()
   const invalidate = vi.spyOn(client, 'invalidateQueries')
   const onClose = vi.fn()
   render(
     <QueryClientProvider client={client}>
-      <CardDetail card={card} onClose={onClose} />
+      <CardDetail card={shown} onClose={onClose} />
     </QueryClientProvider>,
   )
   return { input: screen.getByRole('textbox', { name: 'タイトル' }), invalidate, onClose }
@@ -119,6 +119,64 @@ describe('CardDetail', () => {
       expect(onClose).not.toHaveBeenCalled()
     },
   )
+
+  it('期限を選んで欄を離れると保存し、一覧を取り直す', async () => {
+    const fetchMock = mockFetch()
+    const { invalidate } = renderDetail()
+    const date = screen.getByLabelText('期限')
+
+    fireEvent.change(date, { target: { value: '2026-12-24' } })
+    fireEvent.blur(date)
+
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: boardQueryKey }))
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/cards/5/due-date', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dueDate: '2026-12-24' }),
+    })
+    expect(date).toHaveValue('2026-12-24')
+  })
+
+  it('日付を消して閉じると、null を送って解除する', async () => {
+    const fetchMock = mockFetch()
+    const { onClose } = renderDetail({ ...card, dueDate: '2026-12-24' })
+
+    fireEvent.change(screen.getByLabelText('期限'), { target: { value: '' } })
+    await closeActions['「×」']()
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      '/api/cards/5/due-date',
+      expect.objectContaining({ body: JSON.stringify({ dueDate: null }) }),
+    )
+  })
+
+  it('年月日の一部だけを消した状態は、解除せずに変更前に戻す', () => {
+    const fetchMock = mockFetch()
+    renderDetail({ ...card, dueDate: '2026-12-24' })
+    const date = screen.getByLabelText('期限')
+
+    fireEvent.change(date, { target: { value: '' } })
+    // テスト用の画面は入力の途中を再現できないので、ブラウザの判定を差し替える
+    Object.defineProperty(date, 'validity', { value: { badInput: true } })
+    fireEvent.blur(date)
+
+    expect(date).toHaveValue('2026-12-24')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('期限の保存に失敗したら、開いたまま変更前に戻す', async () => {
+    mockFetch(500)
+    const { onClose } = renderDetail({ ...card, dueDate: '2026-12-24' })
+    const date = screen.getByLabelText('期限')
+
+    fireEvent.change(date, { target: { value: '2026-12-31' } })
+    await closeActions.Esc()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('保存できませんでした。')
+    expect(date).toHaveValue('2026-12-24')
+    expect(onClose).not.toHaveBeenCalled()
+  })
 
   it('日本語の変換中の Esc では閉じない', () => {
     const fetchMock = mockFetch()
