@@ -24,6 +24,14 @@ class MigrationTest {
 	}
 
 	@Test
+	void fourLabelsAreRegistered() {
+		// 他のテストが追加するラベルは除いて確認する
+		List<String> colors = jdbc.queryForList(
+			"select color from labels where name in ('赤', '黄', '緑', '青') order by id", String.class);
+		assertThat(colors).containsExactly("red", "yellow", "green", "blue");
+	}
+
+	@Test
 	void deletingListAndCardKeepsLabel() {
 		Long listId = jdbc.queryForObject("insert into lists (name, position) values ('x', 99) returning id", Long.class);
 		Long cardId = jdbc.queryForObject(

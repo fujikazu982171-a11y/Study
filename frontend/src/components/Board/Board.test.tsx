@@ -131,7 +131,8 @@ describe('Board', () => {
   })
 
   it('カードを押すと詳細画面が開き、「×」で閉じる', async () => {
-    mockFetch(json(boardData))
+    // 2つ目は、詳細画面が受け取るラベルの一覧
+    mockFetch(json(boardData), json([]))
     renderBoard()
 
     await userEvent.click(await screen.findByRole('button', { name: '今日が期限のカード' }))

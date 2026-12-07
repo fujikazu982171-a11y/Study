@@ -1,6 +1,12 @@
 import { useRef, type KeyboardEvent, type MouseEvent } from 'react'
 import type { Card } from '../../api/types'
-import { useUpdateCard, useUpdateDescription, useUpdateDueDate } from '../../api/useUpdateCard'
+import { useLabels } from '../../api/useLabels'
+import {
+  useUpdateCard,
+  useUpdateDescription,
+  useUpdateDueDate,
+  useUpdateLabel,
+} from '../../api/useUpdateCard'
 import { useFieldSave } from './useFieldSave'
 import styles from './CardDetail.module.css'
 
@@ -39,8 +45,31 @@ export function CardDetail({ card, onClose }: Props) {
     return dueDate.save(incomplete ? null : dueDate.draft)
   }
 
+  const labels = useLabels()
+  const updateLabel = useUpdateLabel(card.id)
+  const savingLabel = useRef<Promise<boolean> | null>(null)
+
+  // ラベルは押した時点で保存する。付いているかは、ボードから受け取ったカードで判断する
+  function toggleLabel(labelId: number, attach: boolean) {
+    if (savingLabel.current) return
+    savingLabel.current = updateLabel
+      .mutateAsync({ labelId, attach })
+      .then(
+        () => true,
+        () => false,
+      )
+      .finally(() => {
+        savingLabel.current = null
+      })
+  }
+
   async function close() {
-    const results = await Promise.all([saveTitle(), saveDueDate(), saveDescription()])
+    const results = await Promise.all([
+      saveTitle(),
+      saveDueDate(),
+      saveDescription(),
+      savingLabel.current ?? true,
+    ])
     if (results.every(Boolean)) onClose()
   }
 
@@ -94,6 +123,27 @@ export function CardDetail({ card, onClose }: Props) {
             ×
           </button>
         </div>
+        <div className={styles.field} role="group" aria-label="ラベル">
+          ラベル
+          {labels.data?.map((label) => {
+            const attached = card.labels.some((own) => own.id === label.id)
+            return (
+              <button
+                key={label.id}
+                type="button"
+                className={`${styles.label} ${styles[label.color]}`}
+                aria-pressed={attached}
+                // disabled にするとフォーカスが外れて Esc が効かなくなるので、aria-disabled にする
+                aria-disabled={updateLabel.isPending}
+                onClick={() => toggleLabel(label.id, !attached)}
+              >
+                {attached && <span aria-hidden="true">✓ </span>}
+                {label.name}
+              </button>
+            )
+          })}
+          {labels.isError && <span role="alert">データを読み込めませんでした。</span>}
+        </div>
         <label className={styles.field}>
           期限
           {/* 入力の途中の値を送らないように、欄を離れたときと閉じるときに保存する */}
@@ -120,7 +170,10 @@ export function CardDetail({ card, onClose }: Props) {
             rows={6}
           />
         </label>
-        {(updateCard.isError || updateDueDate.isError || updateDescription.isError) && (
+        {(updateCard.isError ||
+          updateDueDate.isError ||
+          updateDescription.isError ||
+          updateLabel.isError) && (
           <p role="alert" className={styles.error}>
             保存できませんでした。
           </p>

@@ -49,6 +49,37 @@
   margin-top: 12px;
 }
 
+.label {
+  padding: 4px 10px;
+  color: #fff;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0.45;
+}
+
+/* 付いている色は、濃くして枠を付ける（✓ の印も付く） */
+.label[aria-pressed='true'] {
+  border-color: #1f2933;
+  opacity: 1;
+}
+
+.red {
+  background: #c62828;
+}
+.yellow {
+  background: #f2c037;
+}
+.label.yellow {
+  color: #1f2933;
+}
+.green {
+  background: #2e7d4f;
+}
+.blue {
+  background: #2b6cb0;
+}
+
 .date {
   padding: 6px 8px;
   font: inherit;
