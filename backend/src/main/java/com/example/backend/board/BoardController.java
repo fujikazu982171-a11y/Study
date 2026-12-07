@@ -3,6 +3,7 @@ package com.example.backend.board;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -64,6 +65,16 @@ public class BoardController {
 	public CardDto updateDescription(@PathVariable Long id, @Valid @RequestBody UpdateDescriptionRequest request) {
 		return service.updateDescription(id, request)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+	}
+
+	@PutMapping("/api/cards/{id}/labels/{labelId}")
+	public CardDto addLabel(@PathVariable Long id, @PathVariable Long labelId) {
+		return service.addLabel(id, labelId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+	}
+
+	@DeleteMapping("/api/cards/{id}/labels/{labelId}")
+	public CardDto removeLabel(@PathVariable Long id, @PathVariable Long labelId) {
+		return service.removeLabel(id, labelId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 	}
 
 	@GetMapping("/api/labels")

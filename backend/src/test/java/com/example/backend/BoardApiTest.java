@@ -226,6 +226,33 @@ class BoardApiTest {
 			.content(body);
 	}
 
+	@Test
+	void labelIsAddedOnceEvenIfRequestedTwice() {
+		assertThat(mvc.put().uri("/api/cards/1/labels/2")).hasStatusOk();
+		assertThat(mvc.put().uri("/api/cards/1/labels/2")).hasStatusOk();
+		var json = assertThat(mvc.get().uri("/api/cards/1")).bodyJson();
+		json.extractingPath("$.labels[*].name").isEqualTo(java.util.List.of("青"));
+		json.extractingPath("$.title").isEqualTo("a2");
+	}
+
+	@Test
+	void removingLabelKeepsOtherLabelsAndTheLabelItself() {
+		assertThat(mvc.delete().uri("/api/cards/2/labels/1")).hasStatusOk();
+		// 付いていないラベルを外しても、失敗にしない
+		assertThat(mvc.delete().uri("/api/cards/2/labels/1")).hasStatusOk();
+		assertThat(mvc.get().uri("/api/cards/2")).bodyJson()
+			.extractingPath("$.labels[*].name").isEqualTo(java.util.List.of("青"));
+		assertThat(mvc.get().uri("/api/labels")).bodyJson().extractingPath("$.length()").isEqualTo(2);
+	}
+
+	@Test
+	void unknownCardOrLabelReturns404() {
+		assertThat(mvc.put().uri("/api/cards/9999/labels/1")).hasStatus(404);
+		assertThat(mvc.put().uri("/api/cards/1/labels/9999")).hasStatus(404);
+		assertThat(mvc.delete().uri("/api/cards/9999/labels/1")).hasStatus(404);
+		assertThat(mvc.delete().uri("/api/cards/1/labels/9999")).hasStatus(404);
+	}
+
 	private MockMvcTester.MockMvcRequestBuilder patchCard(long id, String body) {
 		return mvc.patch().uri("/api/cards/{id}", id)
 			.contentType(MediaType.APPLICATION_JSON)

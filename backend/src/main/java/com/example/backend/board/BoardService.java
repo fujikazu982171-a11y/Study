@@ -87,6 +87,24 @@ public class BoardService {
 		});
 	}
 
+	/** カードにラベルを付ける。カードかラベルがなければ空を返す */
+	@Transactional
+	public Optional<CardDto> addLabel(Long cardId, Long labelId) {
+		return cards.findWithLabelsById(cardId).flatMap(card -> labels.findById(labelId).map(label -> {
+			card.addLabel(label);
+			return CardDto.from(card);
+		}));
+	}
+
+	/** カードからラベルを外す。カードかラベルがなければ空を返す */
+	@Transactional
+	public Optional<CardDto> removeLabel(Long cardId, Long labelId) {
+		return cards.findWithLabelsById(cardId).flatMap(card -> labels.findById(labelId).map(label -> {
+			card.removeLabel(label);
+			return CardDto.from(card);
+		}));
+	}
+
 	public List<LabelDto> getLabels() {
 		return labels.findAllByOrderByIdAsc().stream().map(LabelDto::from).toList();
 	}

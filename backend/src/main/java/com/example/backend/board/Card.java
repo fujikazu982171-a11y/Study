@@ -72,6 +72,16 @@ public class Card {
 		this.description = description;
 	}
 
+	/** ラベルを付ける。付いているラベルをもう一度付けても、増えない */
+	void addLabel(Label label) {
+		labels.add(label);
+	}
+
+	/** ラベルを外す。付いていないラベルを外しても、何も起きない */
+	void removeLabel(Label label) {
+		labels.remove(label);
+	}
+
 	public Long getId() {
 		return id;
 	}
