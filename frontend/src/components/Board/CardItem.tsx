@@ -1,19 +1,31 @@
+import { useSortable } from '@dnd-kit/react/sortable'
 import type { Card } from '../../api/types'
 import { formatDue, isOverdue } from '../../utils/date'
 import styles from './CardItem.module.css'
 
 interface Props {
   card: Card
+  index: number
+  group: string
+  dragDisabled: boolean
   onOpen: (cardId: number) => void
 }
 
 // 文字は React が自動でエスケープして表示する（N-09）
-export function CardItem({ card, onOpen }: Props) {
+export function CardItem({ card, index, group, dragDisabled, onOpen }: Props) {
+  const { ref } = useSortable({
+    id: card.id,
+    index,
+    group,
+    type: 'card',
+    accept: 'card',
+    disabled: dragDisabled,
+  })
   const overdue = card.dueDate !== null && isOverdue(card.dueDate)
 
   return (
     // カードのどこを押しても開く。タイトルをボタンにして、キーボードでも開けるようにする
-    <li className={styles.card} onClick={() => onOpen(card.id)}>
+    <li ref={ref} className={styles.card} onClick={() => onOpen(card.id)}>
       {card.labels.length > 0 && (
         <ul className={styles.labels} aria-label="ラベル">
           {card.labels.map((label) => (

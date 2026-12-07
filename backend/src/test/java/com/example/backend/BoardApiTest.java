@@ -287,6 +287,72 @@ class BoardApiTest {
 			.content(body);
 	}
 
+	// 初期状態: A(id=2) は a1, a2 の順、B(id=1) は b1、Empty(id=3) は空
+	@Test
+	void movedCardIsInsertedAndBothListsAreRenumbered() {
+		assertThat(moveCard(2, "{\"listId\": 1, \"position\": 1}")).hasStatusOk();
+		assertThat(positions()).containsExactly("1:a1=1", "1:b1=2", "2:a2=1");
+		// 置き場所のほかは変わらない
+		var json = assertThat(mvc.get().uri("/api/cards/2")).bodyJson();
+		json.extractingPath("$.description").isEqualTo("説明");
+		json.extractingPath("$.labels.length()").isEqualTo(2);
+	}
+
+	@Test
+	void cardCanBeReorderedWithinSameList() {
+		assertThat(moveCard(2, "{\"listId\": 2, \"position\": 2}")).hasStatusOk();
+		assertThat(positions()).containsExactly("1:b1=1", "2:a2=1", "2:a1=2");
+	}
+
+	@Test
+	void cardCanBeMovedToEmptyListAndTooLargePositionMeansEnd() {
+		assertThat(moveCard(2, "{\"listId\": 3, \"position\": 99}")).hasStatusOk().bodyJson()
+			.extractingPath("$.position").isEqualTo(1);
+		assertThat(positions()).containsExactly("1:b1=1", "2:a2=1", "3:a1=1");
+	}
+
+	@Test
+	void invalidOrUnknownMoveChangesNothing() {
+		for (String body : new String[] { "{}", "{\"listId\": 1}", "{\"position\": 1}",
+				"{\"listId\": 1, \"position\": 0}" }) {
+			assertThat(moveCard(2, body)).hasStatus(400);
+		}
+		assertThat(moveCard(9999, "{\"listId\": 1, \"position\": 1}")).hasStatus(404);
+		assertThat(moveCard(2, "{\"listId\": 9999, \"position\": 1}")).hasStatus(404);
+		assertThat(positions()).containsExactly("1:b1=1", "2:a1=1", "2:a2=2");
+	}
+
+	@Test
+	void failureInTheMiddleOfMoveChangesNothing() {
+		// a2 を書き換えようとしたら失敗する仕掛けを、データベースに一時的に入れる
+		jdbc.execute("""
+				CREATE FUNCTION fail_update() RETURNS trigger LANGUAGE plpgsql
+				AS $$ BEGIN RAISE EXCEPTION 'test failure'; END $$""");
+		jdbc.execute("""
+				CREATE TRIGGER fail_a2 BEFORE UPDATE ON cards FOR EACH ROW
+				WHEN (OLD.title = 'a2') EXECUTE FUNCTION fail_update()""");
+		try {
+			assertThat(moveCard(3, "{\"listId\": 2, \"position\": 1}")).hasFailed();
+		}
+		finally {
+			jdbc.execute("DROP TRIGGER fail_a2 ON cards");
+			jdbc.execute("DROP FUNCTION fail_update");
+		}
+		assertThat(positions()).containsExactly("1:b1=1", "2:a1=1", "2:a2=2");
+	}
+
+	private MockMvcTester.MockMvcRequestBuilder moveCard(long id, String body) {
+		return mvc.put().uri("/api/cards/{id}/position", id)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(body);
+	}
+
+	/** 「list_id:タイトル=position」を、リスト・順番の順に並べたもの */
+	private java.util.List<String> positions() {
+		return jdbc.queryForList(
+				"SELECT list_id || ':' || title || '=' || position FROM cards ORDER BY list_id, position", String.class);
+	}
+
 	private MockMvcTester.MockMvcRequestBuilder patchCard(long id, String body) {
 		return mvc.patch().uri("/api/cards/{id}", id)
 			.contentType(MediaType.APPLICATION_JSON)

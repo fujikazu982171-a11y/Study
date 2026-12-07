@@ -93,7 +93,9 @@
 
 `package.json` の `^` は「同じ大きな版の範囲で新しくしてよい」の意味。実際に入る版は `package-lock.json` が決めるので、同じ版を入れ直すには `npm ci` を使う。
 
-まだ入れていないもの（dnd kit、Playwright）は、導入するときにここへ追記する。
+dnd kit（`@dnd-kit/react`、`@dnd-kit/dom`、`@dnd-kit/abstract`、`@dnd-kit/helpers`）は 0.5.3 を `package.json` で `^` なしで固定する。
+
+まだ入れていないもの（Playwright）は、導入するときにここへ追記する。
 
 ## 構成
 
