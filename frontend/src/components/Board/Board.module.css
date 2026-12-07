@@ -1,0 +1,28 @@
+/* リストを横に並べ、あふれたら横スクロール */
+.board {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  overflow: auto;
+}
+
+.message {
+  padding: 24px 20px;
+  color: #fff;
+}
+
+.reload {
+  padding: 6px 14px;
+  color: #2f6690;
+  background: #fff;
+  border: 1px solid #cbd2d9;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.reload:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
