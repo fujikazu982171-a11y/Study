@@ -58,6 +58,11 @@ public class Card {
 		this.title = title;
 	}
 
+	/** 期限を変える。null にすると解除する */
+	void changeDueDate(LocalDate dueDate) {
+		this.dueDate = dueDate;
+	}
+
 	public Long getId() {
 		return id;
 	}
