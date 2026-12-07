@@ -56,6 +56,13 @@ public final class Dtos {
 	public record ListPositionDto(Long id, int position) {
 	}
 
+	/** リストを登録するときに受け取る形 */
+	public record CreateListRequest(@NotBlank @Size(max = 50) String name) {
+		public CreateListRequest {
+			name = name == null ? null : name.strip();
+		}
+	}
+
 	/** リスト名を更新するときに受け取る形 */
 	public record UpdateListRequest(@NotBlank @Size(max = 50) String name) {
 		public UpdateListRequest {

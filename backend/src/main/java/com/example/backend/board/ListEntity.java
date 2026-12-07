@@ -29,6 +29,11 @@ public class ListEntity {
 	protected ListEntity() {
 	}
 
+	public ListEntity(String name, int position) {
+		this.name = name;
+		this.position = position;
+	}
+
 	public Long getId() {
 		return id;
 	}

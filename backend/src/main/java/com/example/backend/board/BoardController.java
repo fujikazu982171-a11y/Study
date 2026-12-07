@@ -17,7 +17,9 @@ import org.springframework.web.server.ResponseStatusException;
 import com.example.backend.board.Dtos.BoardDto;
 import com.example.backend.board.Dtos.CardDto;
 import com.example.backend.board.Dtos.CreateCardRequest;
+import com.example.backend.board.Dtos.CreateListRequest;
 import com.example.backend.board.Dtos.LabelDto;
+import com.example.backend.board.Dtos.ListDto;
 import com.example.backend.board.Dtos.ListNameDto;
 import com.example.backend.board.Dtos.ListPositionDto;
 import com.example.backend.board.Dtos.MoveCardRequest;
@@ -29,7 +31,7 @@ import com.example.backend.board.Dtos.UpdateListRequest;
 
 import jakarta.validation.Valid;
 
-/** ボードの読み取りと、カードの登録・更新、リスト名の更新と並べ替えのAPI */
+/** ボードの読み取りと、リストとカードの登録、カードの更新、リスト名の更新と並べ替えのAPI */
 @RestController
 public class BoardController {
 
@@ -54,6 +56,12 @@ public class BoardController {
 	public CardDto createCard(@PathVariable Long listId, @Valid @RequestBody CreateCardRequest request) {
 		return service.createCard(listId, request)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+	}
+
+	@PostMapping("/api/lists")
+	@ResponseStatus(HttpStatus.CREATED)
+	public ListDto createList(@Valid @RequestBody CreateListRequest request) {
+		return service.createList(request);
 	}
 
 	@PatchMapping("/api/lists/{id}")

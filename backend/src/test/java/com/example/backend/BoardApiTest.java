@@ -407,6 +407,38 @@ class BoardApiTest {
 		assertThat(listPositions()).containsExactly("A=1", "B=2", "Empty=3");
 	}
 
+	@Test
+	void createdListIsAddedToRightEnd() {
+		var json = assertThat(postList("{\"name\": \"　new \"}")).hasStatus(201).bodyJson();
+		json.extractingPath("$.name").isEqualTo("new");
+		json.extractingPath("$.position").isEqualTo(4);
+		json.extractingPath("$.cards").isEqualTo(java.util.List.of());
+		assertThat(mvc.get().uri("/api/board")).bodyJson()
+			.extractingPath("$.lists[*].name")
+			.isEqualTo(java.util.List.of("A", "B", "Empty", "new"));
+	}
+
+	@Test
+	void firstListGetsPositionOne() {
+		jdbc.execute("TRUNCATE card_labels, cards, lists CASCADE");
+		assertThat(postList("{\"name\": \"new\"}")).hasStatus(201).bodyJson()
+			.extractingPath("$.position")
+			.isEqualTo(1);
+	}
+
+	@Test
+	void invalidListNameIsRejected() {
+		String tooLong = "{\"name\": \"" + "a".repeat(51) + "\"}";
+		for (String body : new String[] { "{}", "{\"name\": \"  \"}", tooLong }) {
+			assertThat(postList(body)).hasStatus(400);
+		}
+		assertThat(listPositions()).containsExactly("A=1", "B=2", "Empty=3");
+	}
+
+	private MockMvcTester.MockMvcRequestBuilder postList(String body) {
+		return mvc.post().uri("/api/lists").contentType(MediaType.APPLICATION_JSON).content(body);
+	}
+
 	private MockMvcTester.MockMvcRequestBuilder moveList(long id, String body) {
 		return mvc.put().uri("/api/lists/{id}/position", id)
 			.contentType(MediaType.APPLICATION_JSON)
