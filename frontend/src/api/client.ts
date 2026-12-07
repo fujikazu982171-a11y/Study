@@ -8,6 +8,17 @@ export async function fetchBoard(): Promise<Board> {
   return (await response.json()) as Board
 }
 
+export async function updateCardTitle(id: number, title: string): Promise<void> {
+  const response = await fetch(`/api/cards/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title }),
+  })
+  if (!response.ok) {
+    throw new Error(`PATCH /api/cards/${id} failed: ${response.status}`)
+  }
+}
+
 export async function createCard(listId: number, title: string): Promise<void> {
   const response = await fetch(`/api/lists/${listId}/cards`, {
     method: 'POST',

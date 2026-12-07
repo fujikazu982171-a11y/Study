@@ -1,0 +1,132 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { Card } from '../../api/types'
+import { boardQueryKey } from '../../api/useBoard'
+import { CardDetail } from './CardDetail'
+
+const card: Card = {
+  id: 5,
+  listId: 1,
+  title: '買い物',
+  description: null,
+  dueDate: null,
+  position: 1,
+  labels: [],
+}
+
+function mockFetch(status = 200) {
+  const fn = vi.fn().mockResolvedValue(new Response('{}', { status }))
+  vi.stubGlobal('fetch', fn)
+  return fn
+}
+
+function renderDetail() {
+  const client = new QueryClient()
+  const invalidate = vi.spyOn(client, 'invalidateQueries')
+  const onClose = vi.fn()
+  render(
+    <QueryClientProvider client={client}>
+      <CardDetail card={card} onClose={onClose} />
+    </QueryClientProvider>,
+  )
+  return { input: screen.getByRole('textbox', { name: 'タイトル' }), invalidate, onClose }
+}
+
+async function retype(input: HTMLElement, text: string) {
+  await userEvent.clear(input)
+  await userEvent.type(input, text)
+}
+
+const request = {
+  method: 'PATCH',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ title: '掃除' }),
+}
+
+// 閉じる操作の3通り
+const closeActions = {
+  '「×」': () => userEvent.click(screen.getByRole('button', { name: '閉じる' })),
+  画面の外側: () => userEvent.click(screen.getByRole('dialog').parentElement!),
+  Esc: () => userEvent.keyboard('{Escape}'),
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+describe('CardDetail', () => {
+  it('欄の外を押すと保存して一覧を取り直し、画面は開いたままにする', async () => {
+    const fetchMock = mockFetch()
+    const { input, invalidate, onClose } = renderDetail()
+
+    await retype(input, '　掃除 ')
+    await userEvent.click(screen.getByRole('dialog'))
+
+    await waitFor(() => expect(input).toHaveValue('掃除'))
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/cards/5', request)
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: boardQueryKey })
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it.each(Object.entries(closeActions))('%s で、保存を1回だけ行って閉じる', async (_, action) => {
+    const fetchMock = mockFetch()
+    const { input, onClose } = renderDetail()
+
+    await retype(input, '掃除')
+    await action()
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/cards/5', request)
+  })
+
+  it.each([
+    ['変更なし', '買い物'],
+    ['空白だけ', '　 '],
+  ])('%s のときは送信せずに閉じる', async (_, text) => {
+    const fetchMock = mockFetch()
+    const { input, onClose } = renderDetail()
+
+    await retype(input, text)
+    await closeActions.Esc()
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('空欄にして欄の外を押すと、変更前の内容に戻す', async () => {
+    mockFetch()
+    const { input } = renderDetail()
+
+    await userEvent.clear(input)
+    await userEvent.click(screen.getByRole('dialog'))
+
+    expect(input).toHaveValue('買い物')
+  })
+
+  it.each(Object.entries(closeActions))(
+    '%s で閉じるときに保存に失敗したら、開いたまま変更前に戻す',
+    async (_, action) => {
+      mockFetch(500)
+      const { input, onClose } = renderDetail()
+
+      await retype(input, '掃除')
+      await action()
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('保存できませんでした。')
+      expect(input).toHaveValue('買い物')
+      expect(onClose).not.toHaveBeenCalled()
+    },
+  )
+
+  it('日本語の変換中の Esc では閉じない', () => {
+    const fetchMock = mockFetch()
+    const { input, onClose } = renderDetail()
+
+    fireEvent.keyDown(input, { key: 'Escape', isComposing: true })
+
+    expect(onClose).not.toHaveBeenCalled()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

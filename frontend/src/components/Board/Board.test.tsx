@@ -130,6 +130,17 @@ describe('Board', () => {
     expect(screen.getAllByText(/（期限切れ）/)).toHaveLength(1) // 今日が期限のカードは期限切れにしない
   })
 
+  it('カードを押すと詳細画面が開き、「×」で閉じる', async () => {
+    mockFetch(json(boardData))
+    renderBoard()
+
+    await userEvent.click(await screen.findByRole('button', { name: '今日が期限のカード' }))
+    expect(screen.getByRole('textbox', { name: 'タイトル' })).toHaveValue('今日が期限のカード')
+
+    await userEvent.click(screen.getByRole('button', { name: '閉じる' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('HTML を含むタイトルも文字としてそのまま表示する', async () => {
     mockFetch(json(boardData))
     renderBoard()

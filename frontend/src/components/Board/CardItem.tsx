@@ -4,14 +4,16 @@ import styles from './CardItem.module.css'
 
 interface Props {
   card: Card
+  onOpen: (cardId: number) => void
 }
 
 // 文字は React が自動でエスケープして表示する（N-09）
-export function CardItem({ card }: Props) {
+export function CardItem({ card, onOpen }: Props) {
   const overdue = card.dueDate !== null && isOverdue(card.dueDate)
 
   return (
-    <li className={styles.card}>
+    // カードのどこを押しても開く。タイトルをボタンにして、キーボードでも開けるようにする
+    <li className={styles.card} onClick={() => onOpen(card.id)}>
       {card.labels.length > 0 && (
         <ul className={styles.labels} aria-label="ラベル">
           {card.labels.map((label) => (
@@ -24,7 +26,9 @@ export function CardItem({ card }: Props) {
           ))}
         </ul>
       )}
-      <div className={styles.title}>{card.title}</div>
+      <button type="button" className={styles.title}>
+        {card.title}
+      </button>
       {card.dueDate !== null && (
         <span className={overdue ? `${styles.due} ${styles.overdue}` : styles.due}>
           {formatDue(card.dueDate)}
