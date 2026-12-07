@@ -3,10 +3,21 @@ package com.example.backend.board;
 import java.time.LocalDate;
 import java.util.List;
 
-/** APIが返すJSONの形 */
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+/** APIでやり取りするJSONの形 */
 public final class Dtos {
 
 	private Dtos() {
+	}
+
+	/** カードを登録するときに受け取る形 */
+	public record CreateCardRequest(@NotBlank @Size(max = 100) String title) {
+		public CreateCardRequest {
+			// 前後の空白（全角も含む）を取り除いてから、上のチェックを受ける
+			title = title == null ? null : title.strip();
+		}
 	}
 
 	public record LabelDto(Long id, String name, String color) {

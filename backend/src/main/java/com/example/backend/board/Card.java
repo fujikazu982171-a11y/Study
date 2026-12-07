@@ -46,6 +46,13 @@ public class Card {
 	protected Card() {
 	}
 
+	/** 新しいカードを作る。id は保存するときにデータベースが付ける */
+	Card(Long listId, String title, int position) {
+		this.listId = listId;
+		this.title = title;
+		this.position = position;
+	}
+
 	public Long getId() {
 		return id;
 	}
