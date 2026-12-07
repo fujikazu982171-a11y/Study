@@ -1,4 +1,21 @@
-import type { Board } from './types'
+import type { Board, Label } from './types'
+
+export async function fetchLabels(): Promise<Label[]> {
+  const response = await fetch('/api/labels')
+  if (!response.ok) {
+    throw new Error(`GET /api/labels failed: ${response.status}`)
+  }
+  return (await response.json()) as Label[]
+}
+
+// attach が true なら付ける、false なら外す
+export async function setCardLabel(id: number, labelId: number, attach: boolean): Promise<void> {
+  const method = attach ? 'PUT' : 'DELETE'
+  const response = await fetch(`/api/cards/${id}/labels/${labelId}`, { method })
+  if (!response.ok) {
+    throw new Error(`${method} /api/cards/${id}/labels/${labelId} failed: ${response.status}`)
+  }
+}
 
 export async function fetchBoard(): Promise<Board> {
   const response = await fetch('/api/board')

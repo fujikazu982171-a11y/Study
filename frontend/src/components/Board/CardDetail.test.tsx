@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Card } from '../../api/types'
 import { boardQueryKey } from '../../api/useBoard'
+import { labelsQueryKey } from '../../api/useLabels'
 import { CardDetail } from './CardDetail'
 
 const card: Card = {
@@ -24,6 +25,11 @@ function mockFetch(status = 200) {
 
 function renderDetail(shown: Card = card) {
   const client = new QueryClient()
+  // ラベルの一覧は受け取り済みにしておく
+  client.setQueryData(labelsQueryKey, [
+    { id: 1, name: '赤', color: 'red' },
+    { id: 4, name: '青', color: 'blue' },
+  ])
   const invalidate = vi.spyOn(client, 'invalidateQueries')
   const onClose = vi.fn()
   render(
@@ -217,6 +223,37 @@ describe('CardDetail', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('保存できませんでした。')
     expect(description).toHaveValue('メモ')
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['付いていない色を押すと、付ける', [], 'false', 'PUT'],
+    [
+      '付いている色を押すと、外す',
+      [{ id: 1, name: '赤', color: 'red' as const }],
+      'true',
+      'DELETE',
+    ],
+  ])('%s', async (_, labels, pressed, method) => {
+    const fetchMock = mockFetch()
+    const { invalidate } = renderDetail({ ...card, labels })
+    const red = screen.getByRole('button', { name: '赤' })
+    expect(red).toHaveAttribute('aria-pressed', pressed)
+
+    await userEvent.click(red)
+
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/cards/5/labels/1', { method })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: boardQueryKey })
+  })
+
+  it('ラベルの保存に失敗したら、メッセージを表示して操作前のままにする', async () => {
+    mockFetch(500)
+    renderDetail()
+    const red = screen.getByRole('button', { name: '赤' })
+
+    await userEvent.click(red)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('保存できませんでした。')
+    expect(red).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('日本語の変換中の Esc では閉じない', () => {
