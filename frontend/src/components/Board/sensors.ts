@@ -8,8 +8,9 @@ export const sensors = [
       event.pointerType === 'touch'
         ? [new PointerActivationConstraints.Delay({ value: 250, tolerance: 5 })]
         : [new PointerActivationConstraints.Distance({ value: 5 })],
-    // タイトル（ボタン）の上からでもドラッグできるようにする
-    preventActivation: () => false,
+    // タイトルやリスト名（ボタン）の上からでもドラッグできるようにする。
+    // 入力欄の上では、文字を選ぶ操作ができるように、ドラッグにしない
+    preventActivation: (event) => event.target instanceof HTMLInputElement,
   }),
   KeyboardSensor,
 ]

@@ -93,3 +93,15 @@ export async function moveCard(id: number, listId: number, position: number): Pr
     throw new Error(`PUT /api/cards/${id}/position failed: ${response.status}`)
   }
 }
+
+// position は左から何番目か（1から）
+export async function moveList(id: number, position: number): Promise<void> {
+  const response = await fetch(`/api/lists/${id}/position`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ position }),
+  })
+  if (!response.ok) {
+    throw new Error(`PUT /api/lists/${id}/position failed: ${response.status}`)
+  }
+}

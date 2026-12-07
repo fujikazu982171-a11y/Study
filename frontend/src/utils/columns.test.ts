@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Board, Card } from '../api/types'
-import { applyColumns, findPlace, toColumns } from './columns'
+import { applyColumns, applyListOrder, findPlace, toColumns } from './columns'
 
 function card(id: number, listId: number): Card {
   return {
@@ -31,6 +31,13 @@ describe('columns', () => {
 
     expect(moved.lists.map((list) => list.cards.map((c) => c.id))).toEqual([[2], [1]])
     expect(board.lists[0].cards).toHaveLength(2)
+  })
+
+  it('仮の並びのとおりにリストを並べ直し、元のボードは変えない', () => {
+    const moved = applyListOrder(board, ['list-2', 'list-1'])
+
+    expect(moved.lists.map((list) => list.id)).toEqual([2, 1])
+    expect(board.lists.map((list) => list.id)).toEqual([1, 2])
   })
 
   it('カードの移動先を、1から数えた位置で返す', () => {
