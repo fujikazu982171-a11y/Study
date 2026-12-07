@@ -13,8 +13,9 @@ import com.example.backend.board.Dtos.CardDto;
 import com.example.backend.board.Dtos.CreateCardRequest;
 import com.example.backend.board.Dtos.LabelDto;
 import com.example.backend.board.Dtos.ListDto;
+import com.example.backend.board.Dtos.UpdateCardRequest;
 
-/** ボード・カード・ラベルの読み取りと、カードの登録 */
+/** ボード・カード・ラベルの読み取りと、カードの登録・更新 */
 @Service
 @Transactional(readOnly = true)
 public class BoardService {
@@ -54,6 +55,16 @@ public class BoardService {
 			.orElse(1);
 		Card saved = cards.save(new Card(listId, request.title(), position));
 		return Optional.of(CardDto.from(saved));
+	}
+
+	/** カードのタイトルを変更する。カードがなければ空を返す */
+	@Transactional
+	public Optional<CardDto> updateCard(Long id, UpdateCardRequest request) {
+		return cards.findWithLabelsById(id).map(card -> {
+			// 取り出したカードを書き換えると、処理の終わりに JPA がデータベースへ反映する（save は不要）
+			card.changeTitle(request.title());
+			return CardDto.from(card);
+		});
 	}
 
 	public List<LabelDto> getLabels() {

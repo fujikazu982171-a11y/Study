@@ -1,0 +1,49 @@
+/* ボード画面全体を覆い、その上に詳細画面を重ねる */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 80px 16px 16px;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.dialog {
+  width: 100%;
+  max-width: 480px;
+  padding: 16px;
+  background: #fff;
+  border-radius: 8px;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  font: inherit;
+}
+
+.close {
+  padding: 4px 12px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: #dfe1e6;
+}
+
+.error {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #b00020;
+}
