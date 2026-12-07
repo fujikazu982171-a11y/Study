@@ -179,6 +179,53 @@ class BoardApiTest {
 			.content(body);
 	}
 
+	@Test
+	void descriptionIsSavedWithLineBreaksAndOtherValuesAreKept() {
+		assertThat(putDescription(2, "{\"description\": \"1行目\\n2行目\"}")).hasStatusOk();
+		var json = assertThat(mvc.get().uri("/api/cards/2")).bodyJson();
+		json.extractingPath("$.description").isEqualTo("1行目\n2行目");
+		json.extractingPath("$.title").isEqualTo("a1");
+		json.extractingPath("$.dueDate").isEqualTo("2026-01-31");
+		json.extractingPath("$.position").isEqualTo(1);
+		json.extractingPath("$.labels.length()").isEqualTo(2);
+	}
+
+	@Test
+	void blankOrNullRemovesDescription() {
+		var bodies = java.util.List.of("{\"description\": null}", "{\"description\": \"\"}",
+				"{\"description\": \" 　\\n \"}");
+		for (String body : bodies) {
+			jdbc.execute("UPDATE cards SET description = '説明' WHERE id = 2");
+			assertThat(putDescription(2, body)).hasStatusOk();
+			assertThat(mvc.get().uri("/api/cards/2")).bodyJson().extractingPath("$.description").isNull();
+		}
+	}
+
+	@Test
+	void descriptionOf1000CharactersIsAccepted() {
+		assertThat(putDescription(2, "{\"description\": \"" + "あ".repeat(1000) + "\"}")).hasStatusOk();
+	}
+
+	@Test
+	void invalidDescriptionReturns400AndIsNotChanged() {
+		var bodies = java.util.List.of("{}", "{\"description\": \"" + "a".repeat(1001) + "\"}");
+		for (String body : bodies) {
+			assertThat(putDescription(2, body)).hasStatus(400);
+		}
+		assertThat(mvc.get().uri("/api/cards/2")).bodyJson().extractingPath("$.description").isEqualTo("説明");
+	}
+
+	@Test
+	void updatingDescriptionOfUnknownCardReturns404() {
+		assertThat(putDescription(9999, "{\"description\": null}")).hasStatus(404);
+	}
+
+	private MockMvcTester.MockMvcRequestBuilder putDescription(long id, String body) {
+		return mvc.put().uri("/api/cards/{id}/description", id)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(body);
+	}
+
 	private MockMvcTester.MockMvcRequestBuilder patchCard(long id, String body) {
 		return mvc.patch().uri("/api/cards/{id}", id)
 			.contentType(MediaType.APPLICATION_JSON)

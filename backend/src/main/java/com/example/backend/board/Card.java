@@ -67,6 +67,11 @@ public class Card {
 		this.dueDate = dueDate;
 	}
 
+	/** 説明を変える。null にすると説明なし */
+	void changeDescription(String description) {
+		this.description = description;
+	}
+
 	public Long getId() {
 		return id;
 	}

@@ -34,6 +34,14 @@ public final class Dtos {
 	public record UpdateDueDateRequest(@JsonProperty(required = true) LocalDate dueDate) {
 	}
 
+	/** 説明を更新するときに受け取る形。null や空欄は「説明なし」 */
+	public record UpdateDescriptionRequest(@JsonProperty(required = true) @Size(max = 1000) String description) {
+		public UpdateDescriptionRequest {
+			// 空白や改行だけなら、説明なしにそろえる
+			description = description == null || description.isBlank() ? null : description;
+		}
+	}
+
 	public record LabelDto(Long id, String name, String color) {
 		static LabelDto from(Label l) {
 			return new LabelDto(l.getId(), l.getName(), l.getColor());
