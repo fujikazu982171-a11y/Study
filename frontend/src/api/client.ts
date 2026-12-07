@@ -31,6 +31,18 @@ export async function updateCardDueDate(id: number, dueDate: string | null): Pro
   }
 }
 
+// null は「説明なし」
+export async function updateCardDescription(id: number, description: string | null): Promise<void> {
+  const response = await fetch(`/api/cards/${id}/description`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ description }),
+  })
+  if (!response.ok) {
+    throw new Error(`PUT /api/cards/${id}/description failed: ${response.status}`)
+  }
+}
+
 export async function createCard(listId: number, title: string): Promise<void> {
   const response = await fetch(`/api/lists/${listId}/cards`, {
     method: 'POST',

@@ -1,6 +1,6 @@
 import { useRef, type KeyboardEvent, type MouseEvent } from 'react'
 import type { Card } from '../../api/types'
-import { useUpdateCard, useUpdateDueDate } from '../../api/useUpdateCard'
+import { useUpdateCard, useUpdateDescription, useUpdateDueDate } from '../../api/useUpdateCard'
 import { useFieldSave } from './useFieldSave'
 import styles from './CardDetail.module.css'
 
@@ -18,6 +18,15 @@ export function CardDetail({ card, onClose }: Props) {
     updateDueDate.mutateAsync(value || null),
   )
   const dueDateInput = useRef<HTMLInputElement>(null)
+  const updateDescription = useUpdateDescription(card.id)
+  const description = useFieldSave(card.description ?? '', (value) =>
+    updateDescription.mutateAsync(value || null),
+  )
+
+  function saveDescription() {
+    // 空白や改行だけなら、説明なしにする
+    return description.save(description.draft.trim() === '' ? '' : description.draft)
+  }
 
   function saveTitle() {
     const next = title.draft.trim()
@@ -31,7 +40,7 @@ export function CardDetail({ card, onClose }: Props) {
   }
 
   async function close() {
-    const results = await Promise.all([saveTitle(), saveDueDate()])
+    const results = await Promise.all([saveTitle(), saveDueDate(), saveDescription()])
     if (results.every(Boolean)) onClose()
   }
 
@@ -99,7 +108,19 @@ export function CardDetail({ card, onClose }: Props) {
             max="9999-12-31"
           />
         </label>
-        {(updateCard.isError || updateDueDate.isError) && (
+        <label className={styles.descriptionField}>
+          説明
+          <textarea
+            className={styles.description}
+            value={description.draft}
+            onChange={(event) => description.setDraft(event.target.value)}
+            onBlur={() => void saveDescription()}
+            readOnly={updateDescription.isPending}
+            maxLength={1000}
+            rows={6}
+          />
+        </label>
+        {(updateCard.isError || updateDueDate.isError || updateDescription.isError) && (
           <p role="alert" className={styles.error}>
             保存できませんでした。
           </p>

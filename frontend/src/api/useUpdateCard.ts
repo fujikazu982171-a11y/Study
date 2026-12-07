@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { updateCardDueDate, updateCardTitle } from './client'
+import { updateCardDescription, updateCardDueDate, updateCardTitle } from './client'
 import { boardQueryKey } from './useBoard'
 
 // カードの項目を1つ変える。変更できたら、ボードを取り直して画面を最新にする
@@ -13,6 +13,10 @@ function useCardMutation<T>(mutationFn: (value: T) => Promise<void>) {
 
 export function useUpdateCard(cardId: number) {
   return useCardMutation((title: string) => updateCardTitle(cardId, title))
+}
+
+export function useUpdateDescription(cardId: number) {
+  return useCardMutation((description: string | null) => updateCardDescription(cardId, description))
 }
 
 export function useUpdateDueDate(cardId: number) {

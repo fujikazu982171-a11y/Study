@@ -54,6 +54,19 @@
   font: inherit;
 }
 
+.descriptionField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.description {
+  padding: 8px;
+  font: inherit;
+  resize: vertical;
+}
+
 .error {
   margin: 8px 0 0;
   font-size: 13px;
