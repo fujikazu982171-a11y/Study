@@ -3,7 +3,15 @@ import { DragDropProvider } from '@dnd-kit/react'
 import { useState } from 'react'
 import { useBoard } from '../../api/useBoard'
 import { useMoveCard } from '../../api/useMoveCard'
-import { applyColumns, findPlace, toColumns, type Columns } from '../../utils/columns'
+import { useMoveList } from '../../api/useMoveList'
+import {
+  applyColumns,
+  applyListOrder,
+  columnId,
+  findPlace,
+  toColumns,
+  type Columns,
+} from '../../utils/columns'
 import { BoardListColumn } from './BoardListColumn'
 import { CardDetail } from './CardDetail'
 import { sensors } from './sensors'
@@ -16,6 +24,9 @@ export function Board() {
   // ドラッグ中と保存中だけ使う仮の並び。null なら、データベースから受け取った並びを表示する
   const [preview, setPreview] = useState<Columns | null>(null)
   const moveCard = useMoveCard()
+  // リストを並べ替えて保存している間の仮の並び
+  const [listOrder, setListOrder] = useState<string[] | null>(null)
+  const moveList = useMoveList()
 
   if (isPending) {
     return <p className={styles.message}>読み込み中…</p>
@@ -39,7 +50,8 @@ export function Board() {
 
   // id だけを覚えて中身はボードのデータから探すので、取り直した後も最新になる
   const openCard = data.lists.flatMap((list) => list.cards).find((card) => card.id === openCardId)
-  const shown = preview ? applyColumns(data, preview) : data
+  const withCards = preview ? applyColumns(data, preview) : data
+  const shown = listOrder ? applyListOrder(withCards, listOrder) : withCards
 
   // ドラッグを終えたときの仮の並びを調べて、場所が変わっていれば保存する
   function finishDrag(cardId: number, columns: Columns) {
@@ -54,16 +66,38 @@ export function Board() {
     moveCard.mutate({ cardId, ...to }, { onSettled: () => setPreview(null) })
   }
 
+  // 離したリストの位置が変わっていれば保存する
+  function finishListDrag(id: string, order: string[]) {
+    const from = data!.lists.findIndex((list) => columnId(list.id) === id)
+    const to = order.indexOf(id)
+    if (from < 0 || to < 0 || from === to) return
+    setListOrder(order)
+    moveList.mutate(
+      { listId: data!.lists[from].id, position: to + 1 },
+      { onSettled: () => setListOrder(null) },
+    )
+  }
+
   return (
     <DragDropProvider
       sensors={sensors}
-      onDragStart={() => {
-        moveCard.reset() // 失敗メッセージを消す
-        setPreview(toColumns(data))
+      onDragStart={(event) => {
+        // 失敗メッセージを消す
+        moveCard.reset()
+        moveList.reset()
+        if (event.operation.source?.type === 'card') setPreview(toColumns(data))
       }}
+      // リストの並べ替え中の見た目は、dnd kit が動かす。ここではカードの仮の並びだけを更新する
       onDragOver={(event) => setPreview((columns) => columns && move(columns, event))}
       onDragEnd={(event) => {
         const { source, canceled } = event.operation
+        if (source?.type === 'column') {
+          if (!canceled) {
+            const order = data.lists.map((list) => columnId(list.id))
+            finishListDrag(String(source.id), move(order, event))
+          }
+          return
+        }
         if (canceled || !source || !preview) {
           setPreview(null)
           return
@@ -72,17 +106,18 @@ export function Board() {
       }}
     >
       <div className={styles.board}>
-        {moveCard.isError && (
+        {(moveCard.isError || moveList.isError) && (
           <p role="alert" className={styles.error}>
             保存できませんでした。
           </p>
         )}
-        {shown.lists.map((list) => (
+        {shown.lists.map((list, index) => (
           <BoardListColumn
             key={list.id}
             list={list}
+            index={index}
             onOpenCard={setOpenCardId}
-            dragDisabled={moveCard.isPending}
+            dragDisabled={moveCard.isPending || moveList.isPending}
           />
         ))}
         {openCard && (

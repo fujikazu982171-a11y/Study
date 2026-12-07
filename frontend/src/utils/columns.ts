@@ -33,3 +33,12 @@ export function findPlace(board: Board, columns: Columns, cardId: number) {
   }
   return null
 }
+
+// リストを、仮の並び（columnId の配列）のとおりに左から並べ直す
+export function applyListOrder(board: Board, order: string[]): Board {
+  return {
+    lists: [...board.lists].sort(
+      (a, b) => order.indexOf(columnId(a.id)) - order.indexOf(columnId(b.id)),
+    ),
+  }
+}

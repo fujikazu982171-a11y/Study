@@ -13,3 +13,8 @@
   margin: 0;
   list-style: none;
 }
+
+/* リストを並べ替えるときに、つかむ場所 */
+.header {
+  cursor: grab;
+}

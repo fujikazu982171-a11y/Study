@@ -353,6 +353,59 @@ class BoardApiTest {
 				"SELECT list_id || ':' || title || '=' || position FROM cards ORDER BY list_id, position", String.class);
 	}
 
+	// 初期状態は左から A(id=2), B(id=1), Empty(id=3)
+	@Test
+	void movedListIsInsertedAndAllListsAreRenumberedWithoutChangingCards() {
+		var cardsBefore = positions();
+		assertThat(moveList(3, "{\"position\": 1}")).hasStatusOk();
+		assertThat(listPositions()).containsExactly("Empty=1", "A=2", "B=3");
+		assertThat(positions()).isEqualTo(cardsBefore);
+	}
+
+	@Test
+	void tooLargeListPositionMeansRightEnd() {
+		assertThat(moveList(2, "{\"position\": 99}")).hasStatusOk().bodyJson()
+			.extractingPath("$.position").isEqualTo(3);
+		assertThat(listPositions()).containsExactly("B=1", "Empty=2", "A=3");
+	}
+
+	@Test
+	void invalidOrUnknownListMoveChangesNothing() {
+		for (String body : new String[] { "{}", "{\"position\": null}", "{\"position\": 0}" }) {
+			assertThat(moveList(3, body)).hasStatus(400);
+		}
+		assertThat(moveList(9999, "{\"position\": 1}")).hasStatus(404);
+		assertThat(listPositions()).containsExactly("A=1", "B=2", "Empty=3");
+	}
+
+	@Test
+	void failureInTheMiddleOfListMoveChangesNothing() {
+		jdbc.execute("""
+				CREATE FUNCTION fail_list_update() RETURNS trigger LANGUAGE plpgsql
+				AS $$ BEGIN RAISE EXCEPTION 'test failure'; END $$""");
+		jdbc.execute("""
+				CREATE TRIGGER fail_b BEFORE UPDATE ON lists FOR EACH ROW
+				WHEN (OLD.name = 'B') EXECUTE FUNCTION fail_list_update()""");
+		try {
+			assertThat(moveList(3, "{\"position\": 1}")).hasFailed();
+		}
+		finally {
+			jdbc.execute("DROP TRIGGER fail_b ON lists");
+			jdbc.execute("DROP FUNCTION fail_list_update");
+		}
+		assertThat(listPositions()).containsExactly("A=1", "B=2", "Empty=3");
+	}
+
+	private MockMvcTester.MockMvcRequestBuilder moveList(long id, String body) {
+		return mvc.put().uri("/api/lists/{id}/position", id)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(body);
+	}
+
+	private java.util.List<String> listPositions() {
+		return jdbc.queryForList("SELECT name || '=' || position FROM lists ORDER BY position", String.class);
+	}
+
 	private MockMvcTester.MockMvcRequestBuilder patchCard(long id, String body) {
 		return mvc.patch().uri("/api/cards/{id}", id)
 			.contentType(MediaType.APPLICATION_JSON)

@@ -48,6 +48,14 @@ public final class Dtos {
 	public record MoveCardRequest(@NotNull Long listId, @NotNull @Min(1) Integer position) {
 	}
 
+	/** リストを並べ替えるときに受け取る形。position は左から何番目か（1から） */
+	public record MoveListRequest(@NotNull @Min(1) Integer position) {
+	}
+
+	/** リストを並べ替えたあとに返す形 */
+	public record ListPositionDto(Long id, int position) {
+	}
+
 	/** リスト名を更新するときに受け取る形 */
 	public record UpdateListRequest(@NotBlank @Size(max = 50) String name) {
 		public UpdateListRequest {

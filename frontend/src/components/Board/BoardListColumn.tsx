@@ -1,5 +1,5 @@
 import { CollisionPriority } from '@dnd-kit/abstract'
-import { useDroppable } from '@dnd-kit/react'
+import { useSortable } from '@dnd-kit/react/sortable'
 import type { BoardList } from '../../api/types'
 import { columnId } from '../../utils/columns'
 import { AddCardForm } from './AddCardForm'
@@ -9,23 +9,29 @@ import styles from './BoardListColumn.module.css'
 
 interface Props {
   list: BoardList
+  index: number
   onOpenCard: (cardId: number) => void
   dragDisabled: boolean
 }
 
-export function BoardListColumn({ list, onOpenCard, dragDisabled }: Props) {
-  // リスト全体も置き場所にする。カードが1枚もないリストへ移動するために必要。
+export function BoardListColumn({ list, index, onOpenCard, dragDisabled }: Props) {
+  // リストは左右に並べ替えられる。つかめるのは上部（handleRef を付けた所）だけ。
+  // リスト全体はカードの置き場所でもある。カードが1枚もないリストへ移動するために必要。
   // 優先度を下げて、カードの上に置いたときはカードの位置を使う
-  const { ref } = useDroppable({
+  const { ref, handleRef } = useSortable({
     id: columnId(list.id),
+    index,
     type: 'column',
-    accept: 'card',
+    accept: ['card', 'column'],
+    disabled: dragDisabled,
     collisionPriority: CollisionPriority.Low,
   })
 
   return (
     <section ref={ref} className={styles.list} aria-label={list.name}>
-      <ListName listId={list.id} name={list.name} />
+      <div ref={handleRef} className={styles.header}>
+        <ListName listId={list.id} name={list.name} />
+      </div>
       <ul className={styles.cards}>
         {list.cards.map((card, index) => (
           <CardItem

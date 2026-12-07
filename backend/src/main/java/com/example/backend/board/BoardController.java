@@ -19,7 +19,9 @@ import com.example.backend.board.Dtos.CardDto;
 import com.example.backend.board.Dtos.CreateCardRequest;
 import com.example.backend.board.Dtos.LabelDto;
 import com.example.backend.board.Dtos.ListNameDto;
+import com.example.backend.board.Dtos.ListPositionDto;
 import com.example.backend.board.Dtos.MoveCardRequest;
+import com.example.backend.board.Dtos.MoveListRequest;
 import com.example.backend.board.Dtos.UpdateCardRequest;
 import com.example.backend.board.Dtos.UpdateDescriptionRequest;
 import com.example.backend.board.Dtos.UpdateDueDateRequest;
@@ -27,7 +29,7 @@ import com.example.backend.board.Dtos.UpdateListRequest;
 
 import jakarta.validation.Valid;
 
-/** ボードの読み取りと、カードの登録・更新、リスト名の更新のAPI */
+/** ボードの読み取りと、カードの登録・更新、リスト名の更新と並べ替えのAPI */
 @RestController
 public class BoardController {
 
@@ -57,6 +59,11 @@ public class BoardController {
 	@PatchMapping("/api/lists/{id}")
 	public ListNameDto updateList(@PathVariable Long id, @Valid @RequestBody UpdateListRequest request) {
 		return service.updateList(id, request).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+	}
+
+	@PutMapping("/api/lists/{id}/position")
+	public ListPositionDto moveList(@PathVariable Long id, @Valid @RequestBody MoveListRequest request) {
+		return service.moveList(id, request).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 	}
 
 	@PatchMapping("/api/cards/{id}")
