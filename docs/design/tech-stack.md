@@ -6,7 +6,7 @@
 
 指定された技術は、Java と Spring Boot（バックエンド）、React（フロントエンド。Next.js は使わない）、PostgreSQL（データベース）である。ほかの道具は、これらに合わせて選んだ。
 
-バージョンは 2026-12-05 時点のWeb検索で確認した（公式以外の情報を含む）。細かい版（例: 4.2.x の x）は、環境構築で固定する。
+バージョンは 2026-12-05 時点のWeb検索で確認した（公式以外の情報を含む）。環境構築で固定した細かい版は、[確定したバージョン](#確定したバージョン)に書く。
 
 ## 一覧
 
@@ -51,6 +51,50 @@
 | 画面操作のテスト | Playwright | Chrome と Edge の両方で確認できる（N-14） |
 | エディタ | VS Code（Extension Pack for Java、Spring Boot Extension Pack） | 今使っているエディタで開発できる |
 
+## 確定したバージョン
+
+環境構築（2026-12-07）で実際に入った版。バックエンドは [backend/pom.xml](../../backend/pom.xml)、フロントエンドは [frontend/package-lock.json](../../frontend/package-lock.json)、データベースは [compose.yaml](../../compose.yaml) で固定している。
+
+### バックエンド
+
+| 区分 | バージョン | 固定している場所・補足 |
+|---|---|---|
+| JDK | 25（実行確認: OpenJDK 25.0.5.1） | `pom.xml` の `java.version` |
+| Spring Boot | 4.2.0 | `pom.xml` の親プロジェクト |
+| Maven | 3.10.2（Maven Wrapper 3.3.4 が取得） | `.mvn/wrapper/maven-wrapper.properties` |
+| Hibernate ORM | 7.4.15.Final | Spring Boot が選ぶ版 |
+| Flyway | 12.11.0 | Spring Boot が選ぶ版 |
+| PostgreSQL JDBC ドライバー | 42.7.14 | Spring Boot が選ぶ版 |
+| Testcontainers | 2.0.5 | Spring Boot が選ぶ版 |
+
+### データベース
+
+| 区分 | バージョン | 固定している場所・補足 |
+|---|---|---|
+| PostgreSQL | 18（実行確認: 18.7） | `compose.yaml` の `image: postgres:18` |
+| Docker | 29.10.1（Docker Desktop） | 実行確認した版 |
+
+### フロントエンド
+
+| 区分 | バージョン | 固定している場所・補足 |
+|---|---|---|
+| Node.js | 26.14.0（npm 11.21.3） | 実行確認した版 |
+| TypeScript | 6.0.3 | `package.json`（`^` なしで固定） |
+| React、React DOM | 19.3.1 | `package-lock.json` |
+| Vite | 8.4.1 | 同上 |
+| @vitejs/plugin-react | 6.3.1 | 同上 |
+| TanStack Query | 5.108.6 | 同上 |
+| ESLint | 10.16.0 | 同上 |
+| typescript-eslint | 8.74.0 | 同上 |
+| Prettier | 3.10.2 | 同上 |
+| Vitest | 5.1.2 | 同上 |
+| React Testing Library | 16.3.3 | 同上 |
+| jsdom | 31.0.1 | 同上 |
+
+`package.json` の `^` は「同じ大きな版の範囲で新しくしてよい」の意味。実際に入る版は `package-lock.json` が決めるので、同じ版を入れ直すには `npm ci` を使う。
+
+まだ入れていないもの（dnd kit、Playwright）は、導入するときにここへ追記する。
+
 ## 構成
 
 すべて自分のPCで動かす。
@@ -74,14 +118,16 @@ flowchart LR
 | `/api` へのアクセスは Vite が Spring Boot に中継する。そのため CORS（別の接続先を許可する設定）は要らない | N-10 |
 | データベースのパスワードは `.env` ファイルに書き、`.env` は Git に登録しない | N-13 |
 
-## フォルダ構成（予定）
+## フォルダ構成
 
 ```
 backend/        Spring Boot のプロジェクト
 frontend/       React のプロジェクト
-compose.yaml    PostgreSQL の起動設定（作成済み。使い方は backend/README.md）
+compose.yaml    PostgreSQL の起動設定（使い方は backend/README.md）
 .env.example    .env の見本（.env は Git に登録しない）
 docs/           ドキュメント
+mock/           画面モック
+scripts/        開発サーバーの起動スクリプト
 ```
 
 ## 環境構築で入れるもの

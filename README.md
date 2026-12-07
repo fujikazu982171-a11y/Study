@@ -1,2 +1,148 @@
-README
-Hello World　
+# Trello風タスク管理アプリ
+
+Trello風のタスク管理アプリを作りながら、システム開発の流れ（要件定義 → 設計 → 実装 → テスト）と、Webアプリの技術を学ぶためのプロジェクト。スクールの課題として、自分1人が自分のPCで使う前提で作っている。
+
+## 何ができるアプリか
+
+- 「未着手」「作業中」「完了」のようなリストに、タスクをカードとして並べる
+- リストとカードの追加・編集・削除
+- ドラッグ＆ドロップで、カードの移動とリストの並べ替え
+- カードに期限（期限切れは赤で表示）、ラベル（赤・黄・緑・青）、説明を付ける
+- データはデータベースに保存され、ブラウザを閉じても、バックエンドを再起動しても残る
+
+ログイン、複数ボード、スマートフォン対応などは対象外。詳しくは[要件定義書](docs/requirements.md)の「3. スコープ」を参照。
+
+## 現在の進み具合
+
+| 工程 | 状態 |
+|---|---|
+| 要件定義 | 一通り完成（[要件定義書](docs/requirements.md)は 1.5 版、確認中） |
+| 設計 | 技術選定まで完成。画面・API・テーブルの設計は未着手 |
+| 画面モック | 完成（[mock/](mock/README.md)） |
+| バックエンド | 環境構築と読み取りAPI（`GET /api/board`、`/api/cards/{id}`、`/api/labels`）まで |
+| フロントエンド | 環境構築と、ボード画面の表示（読み取りのみ）まで |
+| 追加・編集・削除、ドラッグ＆ドロップ、カード詳細 | 未実装 |
+
+## 使う技術
+
+| 部分 | 技術 |
+|---|---|
+| バックエンド | Java 25、Spring Boot 4.2、Maven、Spring Data JPA、Flyway |
+| フロントエンド | React 19、TypeScript 6、Vite 8、TanStack Query |
+| データベース | PostgreSQL 18（Docker で起動） |
+| テスト | JUnit と Testcontainers、Vitest と React Testing Library |
+
+選んだ理由と、実際に入っているバージョンは[技術選定](docs/design/tech-stack.md)に書いてある。
+
+```mermaid
+flowchart LR
+    browser["ブラウザ<br>Chrome / Edge"]
+    vite["Vite 開発サーバー<br>127.0.0.1:5173"]
+    api["Spring Boot<br>127.0.0.1:8080"]
+    db[("PostgreSQL<br>127.0.0.1:5432")]
+    browser --> vite
+    vite -->|/api を中継| api
+    api --> db
+```
+
+## ドキュメント
+
+詳しい内容は `docs/` にある。まず[要件定義書](docs/requirements.md)を読むと、全体がわかる。
+
+| ドキュメント | 内容 |
+|---|---|
+| [要件定義書](docs/requirements.md) | 目的、スコープ、決定事項、今後の工程 |
+| [ユースケース](docs/requirements/use-cases.md) | 利用の流れ 6 件（UC-01〜UC-06） |
+| [機能要件](docs/requirements/functions.md) | 機能 14 件（F-01〜F-14）と入力のルール |
+| [画面要件](docs/requirements/screens.md) | ボード画面とカード詳細画面の構成、画面操作 |
+| [データ要件](docs/requirements/data.md) | ボード、リスト、カード、ラベルの関係（ER図）とデータ項目 |
+| [非機能要件](docs/requirements/non-functional.md) | 速さ、安全性などの品質の決まり（N-01〜N-15） |
+| [用語集](docs/requirements/glossary.md) | このアプリの用語と、開発の用語 |
+| [技術選定](docs/design/tech-stack.md) | 使う技術、バージョン、構成、フォルダ構成 |
+
+## フォルダ構成
+
+```
+backend/        Spring Boot のプロジェクト（API）。使い方は backend/README.md
+frontend/       React のプロジェクト（画面）。使い方は frontend/README.md
+mock/           画面モック（本番のコードには流用しない）
+docs/           要件定義と設計のドキュメント
+scripts/        開発サーバーの起動スクリプト
+compose.yaml    PostgreSQL の起動設定
+.env.example    .env の見本（.env は Git に登録しない）
+.github/        Issue と Pull Request のテンプレート
+.claude/        Claude Code の設定（hook、スキル）
+CLAUDE.md       Claude Code の運用ルール
+```
+
+## 動かし方
+
+### 必要なもの
+
+- JDK 25（Maven は `mvnw` が取得するので、入れなくてよい）
+- Node.js 26（npm は付属）
+- Docker Desktop（Windows 11 Home では WSL2 を使う）
+
+### 手順
+
+PowerShell で、プロジェクトの一番上のフォルダから実行する。
+
+1. 初回だけ、設定ファイルを用意する。パスワードは好きな値に変えてよい。
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+2. データベースを起動する。
+
+   ```powershell
+   docker compose up -d
+   ```
+
+3. 初回だけ、フロントエンドの部品を入れる。
+
+   ```powershell
+   cd frontend
+   npm install
+   cd ..
+   ```
+
+4. バックエンド（8080）とフロントエンド（5173）を起動する。
+
+   ```powershell
+   .\scripts\start-dev.ps1
+   ```
+
+5. ブラウザ（Chrome または Edge）で <http://127.0.0.1:5173> を開く。
+
+最初は 3 つのリストだけで、カードは 1 枚もない。動作確認用のデータを入れる方法は、[backend/README.md](backend/README.md) の「テストデータの投入」にある。
+
+### ポートについて
+
+バックエンドは **8080**、フロントエンドは **5173** で動かす。フロントエンドは `/api` を 8080 に中継するため、別のポートでは動かない。ポートがほかのプロセスに使われているときは、`scripts/start-dev.ps1` が使っているプロセスを止めてから起動する（データベースの 5432 は止めない）。止めるだけなら `.\scripts\start-dev.ps1 -StopOnly`。
+
+### テスト
+
+| 対象 | 場所 | コマンド |
+|---|---|---|
+| バックエンド | `backend` | `.\mvnw.cmd test`（Docker が動いている必要がある） |
+| フロントエンド | `frontend` | `npm test` |
+| 静的チェック | `frontend` | `npm run lint` |
+
+そのほかのコマンドは、[backend/README.md](backend/README.md) と [frontend/README.md](frontend/README.md) にある。
+
+## 開発の進め方
+
+このリポジトリでは、次のルールで開発する（詳しくは [CLAUDE.md](CLAUDE.md)）。
+
+1. 作業の前に、Issue を作る（目的と受入条件を書く）
+2. `origin/main` から、`<種別>/<issue番号>-<英語slug>` の名前でブランチを作る（例: `docs/14-readme-and-versions`）
+3. 1 コミット 1 目的で、日本語のメッセージでコミットする
+4. Pull Request を作り、本文に `Closes #<issue番号>` を入れる
+5. 確認してからマージする。`main` に直接コミット・push しない
+
+## 注意
+
+- データは暗号化しないため、パスワードなどの秘密の情報は入力しない
+- `.env` には秘密の情報が入るので、Git に登録しない
+- 1つのタブで使う。複数のタブで同時に編集した場合の動きは保証しない
