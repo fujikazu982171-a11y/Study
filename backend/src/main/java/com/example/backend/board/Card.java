@@ -1,0 +1,77 @@
+package com.example.backend.board;
+
+import java.time.LocalDate;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.Table;
+
+/** カード（cards テーブル） */
+@Entity
+@Table(name = "cards")
+public class Card {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
+
+	@Column(name = "list_id", nullable = false)
+	private Long listId;
+
+	@Column(nullable = false)
+	private String title;
+
+	private String description;
+
+	@Column(name = "due_date")
+	private LocalDate dueDate;
+
+	@Column(nullable = false)
+	private int position;
+
+	@ManyToMany
+	@JoinTable(name = "card_labels",
+			joinColumns = @JoinColumn(name = "card_id"),
+			inverseJoinColumns = @JoinColumn(name = "label_id"))
+	private Set<Label> labels = new LinkedHashSet<>();
+
+	protected Card() {
+	}
+
+	public Long getId() {
+		return id;
+	}
+
+	public Long getListId() {
+		return listId;
+	}
+
+	public String getTitle() {
+		return title;
+	}
+
+	public String getDescription() {
+		return description;
+	}
+
+	public LocalDate getDueDate() {
+		return dueDate;
+	}
+
+	public int getPosition() {
+		return position;
+	}
+
+	public Set<Label> getLabels() {
+		return labels;
+	}
+
+}

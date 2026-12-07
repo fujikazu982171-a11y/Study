@@ -36,3 +36,22 @@ PowerShell で、この `backend` フォルダに移動して実行する。先�
 
 - <http://127.0.0.1:8080/api/health>: `{"status":"ok"}` なら、バックエンドが動いている
 - <http://127.0.0.1:8080/api/health/db>: `"status":"ok"` なら、データベースにつながっている（つながらないと 503）
+
+## 読み取りAPI
+
+| URL | 内容 |
+|---|---|
+| `GET /api/board` | リスト → カード → ラベルを並び順どおりに一括で返す |
+| `GET /api/cards/{id}` | カード1枚の詳細。存在しなければ 404 |
+| `GET /api/labels` | ラベルの一覧 |
+
+## テストデータの投入（開発用）
+
+`backend/dev-data/seed.sql` は動作確認用のデータ。**今あるデータはすべて消えて**、3リスト・7枚のカード・4色のラベルに置き換わる。何度流しても同じ状態になる。Flyway の対象外なので、本番の初期データ（F-14）には影響しない。
+
+プロジェクトの一番上のフォルダで、データベースを起動した状態で実行する。
+
+```powershell
+docker cp backend\dev-data\seed.sql study-db:/tmp/seed.sql
+docker exec study-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -f /tmp/seed.sql'
+```

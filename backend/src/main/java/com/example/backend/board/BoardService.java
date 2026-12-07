@@ -1,0 +1,49 @@
+package com.example.backend.board;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.example.backend.board.Dtos.BoardDto;
+import com.example.backend.board.Dtos.CardDto;
+import com.example.backend.board.Dtos.LabelDto;
+import com.example.backend.board.Dtos.ListDto;
+
+/** ボード・カード・ラベルの読み取り */
+@Service
+@Transactional(readOnly = true)
+public class BoardService {
+
+	private final ListRepository lists;
+	private final CardRepository cards;
+	private final LabelRepository labels;
+
+	public BoardService(ListRepository lists, CardRepository cards, LabelRepository labels) {
+		this.lists = lists;
+		this.cards = cards;
+		this.labels = labels;
+	}
+
+	public BoardDto getBoard() {
+		Map<Long, List<CardDto>> cardsByList = cards.findAllByOrderByListIdAscPositionAsc().stream()
+			.map(CardDto::from)
+			.collect(Collectors.groupingBy(CardDto::listId));
+		List<ListDto> result = lists.findAllByOrderByPositionAsc().stream()
+			.map(l -> new ListDto(l.getId(), l.getName(), l.getPosition(), cardsByList.getOrDefault(l.getId(), List.of())))
+			.toList();
+		return new BoardDto(result);
+	}
+
+	public Optional<CardDto> getCard(Long id) {
+		return cards.findWithLabelsById(id).map(CardDto::from);
+	}
+
+	public List<LabelDto> getLabels() {
+		return labels.findAllByOrderByIdAsc().stream().map(LabelDto::from).toList();
+	}
+
+}
