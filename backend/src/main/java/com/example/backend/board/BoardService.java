@@ -14,6 +14,7 @@ import com.example.backend.board.Dtos.CreateCardRequest;
 import com.example.backend.board.Dtos.LabelDto;
 import com.example.backend.board.Dtos.ListDto;
 import com.example.backend.board.Dtos.UpdateCardRequest;
+import com.example.backend.board.Dtos.UpdateDescriptionRequest;
 import com.example.backend.board.Dtos.UpdateDueDateRequest;
 
 /** ボード・カード・ラベルの読み取りと、カードの登録・更新 */
@@ -73,6 +74,15 @@ public class BoardService {
 	public Optional<CardDto> updateDueDate(Long id, UpdateDueDateRequest request) {
 		return cards.findWithLabelsById(id).map(card -> {
 			card.changeDueDate(request.dueDate());
+			return CardDto.from(card);
+		});
+	}
+
+	/** カードの説明を変える。カードがなければ空を返す */
+	@Transactional
+	public Optional<CardDto> updateDescription(Long id, UpdateDescriptionRequest request) {
+		return cards.findWithLabelsById(id).map(card -> {
+			card.changeDescription(request.description());
 			return CardDto.from(card);
 		});
 	}

@@ -178,6 +178,47 @@ describe('CardDetail', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
+  it('複数行の説明を入力して閉じると、改行を含めて保存する', async () => {
+    const fetchMock = mockFetch()
+    const { onClose } = renderDetail()
+
+    await userEvent.type(screen.getByRole('textbox', { name: '説明' }), '1行目{Enter}2行目')
+    await closeActions['「×」']()
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/cards/5/description', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ description: '1行目\n2行目' }),
+    })
+  })
+
+  it('説明を空欄にすると、null を送る', async () => {
+    const fetchMock = mockFetch()
+    renderDetail({ ...card, description: 'メモ' })
+
+    await userEvent.clear(screen.getByRole('textbox', { name: '説明' }))
+    await userEvent.click(screen.getByRole('dialog'))
+
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      '/api/cards/5/description',
+      expect.objectContaining({ body: JSON.stringify({ description: null }) }),
+    )
+  })
+
+  it('説明の保存に失敗したら、開いたまま変更前に戻す', async () => {
+    mockFetch(500)
+    const { onClose } = renderDetail({ ...card, description: 'メモ' })
+    const description = screen.getByRole('textbox', { name: '説明' })
+
+    await userEvent.type(description, '追記')
+    await closeActions.Esc()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('保存できませんでした。')
+    expect(description).toHaveValue('メモ')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   it('日本語の変換中の Esc では閉じない', () => {
     const fetchMock = mockFetch()
     const { input, onClose } = renderDetail()
