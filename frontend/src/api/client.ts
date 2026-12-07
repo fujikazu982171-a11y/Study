@@ -81,3 +81,15 @@ export async function updateListName(id: number, name: string): Promise<void> {
     throw new Error(`PATCH /api/lists/${id} failed: ${response.status}`)
   }
 }
+
+// position は、移動先のリストで上から何番目か（1から）
+export async function moveCard(id: number, listId: number, position: number): Promise<void> {
+  const response = await fetch(`/api/cards/${id}/position`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ listId, position }),
+  })
+  if (!response.ok) {
+    throw new Error(`PUT /api/cards/${id}/position failed: ${response.status}`)
+  }
+}
