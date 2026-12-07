@@ -37,4 +37,8 @@ public class ListEntity {
 		return position;
 	}
 
+	public void changeName(String name) {
+		this.name = name;
+	}
+
 }

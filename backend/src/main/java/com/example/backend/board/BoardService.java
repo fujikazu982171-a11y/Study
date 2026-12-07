@@ -13,11 +13,13 @@ import com.example.backend.board.Dtos.CardDto;
 import com.example.backend.board.Dtos.CreateCardRequest;
 import com.example.backend.board.Dtos.LabelDto;
 import com.example.backend.board.Dtos.ListDto;
+import com.example.backend.board.Dtos.ListNameDto;
 import com.example.backend.board.Dtos.UpdateCardRequest;
 import com.example.backend.board.Dtos.UpdateDescriptionRequest;
 import com.example.backend.board.Dtos.UpdateDueDateRequest;
+import com.example.backend.board.Dtos.UpdateListRequest;
 
-/** ボード・カード・ラベルの読み取りと、カードの登録・更新 */
+/** ボード・カード・ラベルの読み取りと、カードの登録・更新、リスト名の更新 */
 @Service
 @Transactional(readOnly = true)
 public class BoardService {
@@ -103,6 +105,15 @@ public class BoardService {
 			card.removeLabel(label);
 			return CardDto.from(card);
 		}));
+	}
+
+	/** リスト名を変更する。リストがなければ空を返す */
+	@Transactional
+	public Optional<ListNameDto> updateList(Long id, UpdateListRequest request) {
+		return lists.findById(id).map(list -> {
+			list.changeName(request.name());
+			return ListNameDto.from(list);
+		});
 	}
 
 	public List<LabelDto> getLabels() {
