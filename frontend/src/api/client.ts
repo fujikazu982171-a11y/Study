@@ -70,3 +70,14 @@ export async function createCard(listId: number, title: string): Promise<void> {
     throw new Error(`POST /api/lists/${listId}/cards failed: ${response.status}`)
   }
 }
+
+export async function updateListName(id: number, name: string): Promise<void> {
+  const response = await fetch(`/api/lists/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  })
+  if (!response.ok) {
+    throw new Error(`PATCH /api/lists/${id} failed: ${response.status}`)
+  }
+}
