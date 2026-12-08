@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SpotBugs の指摘のうち、このプロジェクトでは問題ないもの。理由を必ず書く -->
+<FindBugsFilter>
+	<!--
+		EI_EXPOSE_REP / EI_EXPOSE_REP2: 内部の部品をそのまま受け渡している、という指摘。
+		Spring が渡す部品（Repository など）の受け取りと、JSON にするだけの record では意図どおり。
+	-->
+	<Match>
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+	</Match>
+</FindBugsFilter>
