@@ -16,7 +16,8 @@ export interface Card {
   /** yyyy-MM-dd。期限なしは null */
   dueDate: string | null
   position: number
-  labels: Label[]
+  /** 優先度。付けていなければ null */
+  label: Label | null
 }
 
 export interface BoardList {

@@ -165,7 +165,7 @@ export function CardDetail({ card, onClose }: Props) {
         <div className={styles.field} role="group" aria-label="優先度">
           優先度
           {labels.data?.map((label) => {
-            const attached = card.labels.some((own) => own.id === label.id)
+            const attached = card.label?.id === label.id
             return (
               <button
                 key={label.id}

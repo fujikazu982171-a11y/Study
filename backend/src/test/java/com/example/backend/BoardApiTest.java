@@ -28,7 +28,7 @@ class BoardApiTest {
 
 	@BeforeEach
 	void setUp() {
-		jdbc.execute("TRUNCATE card_labels, cards, labels, lists RESTART IDENTITY CASCADE");
+		jdbc.execute("TRUNCATE cards, labels, lists RESTART IDENTITY CASCADE");
 		// わざと position の逆順で登録し、並び順の確認に使う
 		jdbc.execute("INSERT INTO lists (name, position) VALUES ('B', 2), ('A', 1), ('Empty', 3)");
 		jdbc.execute("INSERT INTO labels (name, color) VALUES ('赤', 'red'), ('青', 'blue')");
@@ -37,7 +37,7 @@ class BoardApiTest {
 				(2, 'a2', NULL, NULL, 2),
 				(2, 'a1', '説明', DATE '2026-01-31', 1),
 				(1, 'b1', NULL, NULL, 1)""");
-		jdbc.execute("INSERT INTO card_labels (card_id, label_id) VALUES (2, 1)");
+		jdbc.execute("UPDATE cards SET label_id = 1 WHERE id = 2");
 	}
 
 	@Test
@@ -47,8 +47,8 @@ class BoardApiTest {
 		json.extractingPath("$.lists[0].cards[*].title").isEqualTo(List.of("a1", "a2"));
 		json.extractingPath("$.lists[0].cards[0].dueDate").isEqualTo("2026-01-31");
 		json.extractingPath("$.lists[0].cards[0].description").isEqualTo("説明");
-		json.extractingPath("$.lists[0].cards[0].labels[*].color").isEqualTo(List.of("red"));
-		json.extractingPath("$.lists[0].cards[1].labels").isEqualTo(List.of());
+		json.extractingPath("$.lists[0].cards[0].label.color").isEqualTo("red");
+		json.extractingPath("$.lists[0].cards[1].label").isNull();
 		json.extractingPath("$.lists[2].cards").isEqualTo(List.of());
 	}
 
@@ -56,7 +56,7 @@ class BoardApiTest {
 	void cardDetailIsReturned() {
 		var json = assertThat(mvc.get().uri("/api/cards/2")).hasStatusOk().bodyJson();
 		json.extractingPath("$.title").isEqualTo("a1");
-		json.extractingPath("$.labels.length()").isEqualTo(1);
+		json.extractingPath("$.label.id").isEqualTo(1);
 	}
 
 	@Test
@@ -124,7 +124,7 @@ class BoardApiTest {
 		json.extractingPath("$.position").isEqualTo(1);
 		json.extractingPath("$.description").isEqualTo("説明");
 		json.extractingPath("$.dueDate").isEqualTo("2026-01-31");
-		json.extractingPath("$.labels.length()").isEqualTo(1);
+		json.extractingPath("$.label.id").isEqualTo(1);
 	}
 
 	@Test
@@ -151,7 +151,7 @@ class BoardApiTest {
 		json.extractingPath("$.title").isEqualTo("a1");
 		json.extractingPath("$.description").isEqualTo("説明");
 		json.extractingPath("$.position").isEqualTo(1);
-		json.extractingPath("$.labels.length()").isEqualTo(1);
+		json.extractingPath("$.label.id").isEqualTo(1);
 	}
 
 	@Test
@@ -190,7 +190,7 @@ class BoardApiTest {
 		json.extractingPath("$.title").isEqualTo("a1");
 		json.extractingPath("$.dueDate").isEqualTo("2026-01-31");
 		json.extractingPath("$.position").isEqualTo(1);
-		json.extractingPath("$.labels.length()").isEqualTo(1);
+		json.extractingPath("$.label.id").isEqualTo(1);
 	}
 
 	@Test
@@ -234,7 +234,7 @@ class BoardApiTest {
 		assertThat(mvc.put().uri("/api/cards/1/labels/2")).hasStatusOk();
 		assertThat(mvc.put().uri("/api/cards/1/labels/2")).hasStatusOk();
 		var json = assertThat(mvc.get().uri("/api/cards/1")).bodyJson();
-		json.extractingPath("$.labels[*].name").isEqualTo(List.of("青"));
+		json.extractingPath("$.label.name").isEqualTo("青");
 		json.extractingPath("$.title").isEqualTo("a2");
 	}
 
@@ -242,7 +242,7 @@ class BoardApiTest {
 	void addingAnotherLabelReplacesTheCurrentOne() {
 		assertThat(mvc.put().uri("/api/cards/2/labels/2")).hasStatusOk();
 		assertThat(mvc.get().uri("/api/cards/2")).bodyJson()
-			.extractingPath("$.labels[*].name").isEqualTo(List.of("青"));
+			.extractingPath("$.label.name").isEqualTo("青");
 		assertThat(mvc.get().uri("/api/labels")).bodyJson().extractingPath("$.length()").isEqualTo(2);
 	}
 
@@ -250,12 +250,12 @@ class BoardApiTest {
 	void removingLabelKeepsTheLabelItself() {
 		// 付いていないラベルを指定しても、付いているラベルは外れない
 		assertThat(mvc.delete().uri("/api/cards/2/labels/2")).hasStatusOk();
-		assertThat(mvc.get().uri("/api/cards/2")).bodyJson().extractingPath("$.labels.length()").isEqualTo(1);
+		assertThat(mvc.get().uri("/api/cards/2")).bodyJson().extractingPath("$.label.id").isEqualTo(1);
 		assertThat(mvc.delete().uri("/api/cards/2/labels/1")).hasStatusOk();
 		// 付いていないラベルを外しても、失敗にしない
 		assertThat(mvc.delete().uri("/api/cards/2/labels/1")).hasStatusOk();
 		assertThat(mvc.get().uri("/api/cards/2")).bodyJson()
-			.extractingPath("$.labels").isEqualTo(List.of());
+			.extractingPath("$.label").isNull();
 		assertThat(mvc.get().uri("/api/labels")).bodyJson().extractingPath("$.length()").isEqualTo(2);
 	}
 
@@ -309,7 +309,7 @@ class BoardApiTest {
 		// 置き場所のほかは変わらない
 		var json = assertThat(mvc.get().uri("/api/cards/2")).bodyJson();
 		json.extractingPath("$.description").isEqualTo("説明");
-		json.extractingPath("$.labels.length()").isEqualTo(1);
+		json.extractingPath("$.label.id").isEqualTo(1);
 	}
 
 	@Test
@@ -373,8 +373,7 @@ class BoardApiTest {
 		assertThat(mvc.delete().uri("/api/cards/2")).hasStatus(204);
 		assertThat(positions()).containsExactly("1:b1=1", "2:a2=1");
 		assertThat(mvc.get().uri("/api/cards/2")).hasStatus(404);
-		// 結び付きは消えて、ラベル自体は残る
-		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM card_labels", Integer.class)).isZero();
+		// カードを消しても、ラベル自体は残る
 		assertThat(mvc.get().uri("/api/labels")).bodyJson().extractingPath("$.length()").isEqualTo(2);
 	}
 
@@ -459,7 +458,7 @@ class BoardApiTest {
 
 	@Test
 	void firstListGetsPositionOne() {
-		jdbc.execute("TRUNCATE card_labels, cards, lists CASCADE");
+		jdbc.execute("TRUNCATE cards, lists CASCADE");
 		assertThat(postList("{\"name\": \"new\"}")).hasStatus(201).bodyJson()
 			.extractingPath("$.position")
 			.isEqualTo(1);

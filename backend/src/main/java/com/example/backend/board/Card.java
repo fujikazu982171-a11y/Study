@@ -1,19 +1,17 @@
 package com.example.backend.board;
 
 import java.time.LocalDate;
-import java.util.LinkedHashSet;
-import java.util.Set;
 
 import org.hibernate.annotations.DynamicUpdate;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.JoinTable;
-import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 /** カード（cards テーブル） */
@@ -41,11 +39,10 @@ public class Card {
 	@Column(nullable = false)
 	private int position;
 
-	@ManyToMany
-	@JoinTable(name = "card_labels",
-			joinColumns = @JoinColumn(name = "card_id"),
-			inverseJoinColumns = @JoinColumn(name = "label_id"))
-	private Set<Label> labels = new LinkedHashSet<>();
+	/** 優先度。付けていなければ null */
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "label_id")
+	private Label label;
 
 	protected Card() {
 	}
@@ -78,15 +75,16 @@ public class Card {
 		this.position = position;
 	}
 
-	/** ラベル（優先度）を付ける。付けられるのは1つなので、別のラベルが付いていれば入れ替える */
-	void addLabel(Label label) {
-		labels.removeIf(own -> !own.equals(label));
-		labels.add(label);
+	/** ラベル（優先度）を付ける。付けられるのは1つなので、別のラベルが付いていれば入れ替わる */
+	void attachLabel(Label label) {
+		this.label = label;
 	}
 
-	/** ラベルを外す。付いていないラベルを外しても、何も起きない */
-	void removeLabel(Label label) {
-		labels.remove(label);
+	/** ラベルを外す。付いていないラベルを指定しても、何も起きない */
+	void detachLabel(Label target) {
+		if (label != null && label.getId().equals(target.getId())) {
+			label = null;
+		}
 	}
 
 	public Long getId() {
@@ -113,8 +111,8 @@ public class Card {
 		return position;
 	}
 
-	public Set<Label> getLabels() {
-		return labels;
+	public Label getLabel() {
+		return label;
 	}
 
 }

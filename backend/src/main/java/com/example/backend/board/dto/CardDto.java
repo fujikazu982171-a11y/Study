@@ -1,21 +1,15 @@
 package com.example.backend.board.dto;
 
 import java.time.LocalDate;
-import java.util.Comparator;
-import java.util.List;
 
 import com.example.backend.board.Card;
-import com.example.backend.board.Label;
 
-/** カード1枚 */
+/** カード1枚。label は付けていなければ null */
 public record CardDto(Long id, Long listId, String title, String description, LocalDate dueDate, int position,
-		List<LabelDto> labels) {
+		LabelDto label) {
 	public static CardDto from(Card card) {
-		List<LabelDto> labels = card.getLabels().stream()
-			.sorted(Comparator.comparing(Label::getId))
-			.map(LabelDto::from)
-			.toList();
+		LabelDto label = card.getLabel() == null ? null : LabelDto.from(card.getLabel());
 		return new CardDto(card.getId(), card.getListId(), card.getTitle(), card.getDescription(), card.getDueDate(),
-				card.getPosition(), labels);
+				card.getPosition(), label);
 	}
 }

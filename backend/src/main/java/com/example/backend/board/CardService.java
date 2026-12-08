@@ -96,7 +96,7 @@ public class CardService {
 		Card card = find(id);
 		List<Card> rest = new ArrayList<>(cards.findByListIdOrderByPositionAsc(card.getListId()));
 		rest.remove(card);
-		// ラベルとの結び付きは一緒に消える。ラベル自体は残る
+		// ラベル自体は残る
 		cards.delete(card);
 		renumber(card.getListId(), rest);
 	}
@@ -104,19 +104,19 @@ public class CardService {
 	/** カードにラベルを付ける */
 	public CardDto addLabel(Long cardId, Long labelId) {
 		Card card = find(cardId);
-		card.addLabel(findLabel(labelId));
+		card.attachLabel(findLabel(labelId));
 		return CardDto.from(card);
 	}
 
 	/** カードからラベルを外す */
 	public CardDto removeLabel(Long cardId, Long labelId) {
 		Card card = find(cardId);
-		card.removeLabel(findLabel(labelId));
+		card.detachLabel(findLabel(labelId));
 		return CardDto.from(card);
 	}
 
 	private Card find(Long id) {
-		return cards.findWithLabelsById(id).orElseThrow(NotFoundException::new);
+		return cards.findWithLabelById(id).orElseThrow(NotFoundException::new);
 	}
 
 	private Label findLabel(Long id) {

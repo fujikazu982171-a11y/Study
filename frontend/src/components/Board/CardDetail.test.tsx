@@ -14,7 +14,7 @@ const card: Card = {
   description: null,
   dueDate: null,
   position: 1,
-  labels: [],
+  label: null,
 }
 
 function mockFetch(status = 200) {
@@ -228,16 +228,11 @@ describe('CardDetail', () => {
   })
 
   it.each([
-    ['付いていない色を押すと、付ける', [], 'false', 'PUT'],
-    [
-      '付いている色を押すと、外す',
-      [{ id: 1, name: '赤', color: 'red' as const }],
-      'true',
-      'DELETE',
-    ],
-  ])('%s', async (_, labels, pressed, method) => {
+    ['付いていない色を押すと、付ける', null, 'false', 'PUT'],
+    ['付いている色を押すと、外す', { id: 1, name: '赤', color: 'red' as const }, 'true', 'DELETE'],
+  ])('%s', async (_, label, pressed, method) => {
     const fetchMock = mockFetch()
-    const { invalidate } = renderDetail({ ...card, labels })
+    const { invalidate } = renderDetail({ ...card, label })
     const red = screen.getByRole('button', { name: '赤' })
     expect(red).toHaveAttribute('aria-pressed', pressed)
 

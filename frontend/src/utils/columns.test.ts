@@ -10,7 +10,7 @@ function card(id: number, listId: number): Card {
     description: null,
     dueDate: null,
     position: id,
-    labels: [],
+    label: null,
   }
 }
 

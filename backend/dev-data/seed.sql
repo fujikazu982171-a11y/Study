@@ -1,6 +1,6 @@
 -- 開発専用のテストデータ（Flyway の対象外）。何度流しても同じ状態になる。
 -- 既存のデータはすべて消える。本番や大事なデータがあるDBでは流さないこと。
-TRUNCATE card_labels, cards, labels, lists RESTART IDENTITY CASCADE;
+TRUNCATE cards, labels, lists RESTART IDENTITY CASCADE;
 
 INSERT INTO lists (name, position) VALUES
     ('未着手', 1),
@@ -22,8 +22,7 @@ INSERT INTO cards (list_id, title, description, due_date, position) VALUES
     (3, '環境を構築する',        'JDK と Docker を準備。',  CURRENT_DATE - 10, 1),
     (3, 'GitHubの運用を決める',  NULL,                      NULL,             2);
 
--- 優先度は1枚に1つ。カード1=高、2=中、4=低。ほかは優先度なし
-INSERT INTO card_labels (card_id, label_id) VALUES
-    (1, 1),
-    (2, 2),
-    (4, 3);
+-- 優先度は1枚に1つ。カード1=高(1)、2=中(2)、4=低(3)。ほかは優先度なし
+UPDATE cards SET label_id = 1 WHERE id = 1;
+UPDATE cards SET label_id = 2 WHERE id = 2;
+UPDATE cards SET label_id = 3 WHERE id = 4;

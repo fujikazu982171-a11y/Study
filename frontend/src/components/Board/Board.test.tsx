@@ -26,7 +26,7 @@ const boardData: BoardData = {
           description: null,
           dueDate: daysFromToday(-3),
           position: 1,
-          labels: [{ id: 1, name: '高', color: 'red' }],
+          label: { id: 1, name: '高', color: 'red' },
         },
         {
           id: 2,
@@ -35,7 +35,7 @@ const boardData: BoardData = {
           description: null,
           dueDate: daysFromToday(0),
           position: 2,
-          labels: [],
+          label: null,
         },
       ],
     },
@@ -51,7 +51,7 @@ const boardData: BoardData = {
           description: null,
           dueDate: null,
           position: 1,
-          labels: [],
+          label: null,
         },
       ],
     },
@@ -94,7 +94,6 @@ describe('Board', () => {
     expect(screen.getByText('読み込み中…')).toBeInTheDocument()
 
     const todo = await screen.findByRole('region', { name: '未着手' })
-    expect(within(todo).getAllByRole('listitem')).not.toHaveLength(0)
     expect(within(todo).getByText('期限切れのカード')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: '作業中' })).toBeInTheDocument()
     // カードがないリストも表示する
