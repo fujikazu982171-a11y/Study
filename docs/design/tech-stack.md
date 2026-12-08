@@ -42,7 +42,7 @@
 | ドラッグ＆ドロップ | dnd kit（`@dnd-kit/react`） | カードの移動とリストの並べ替えに使う（F-07、F-13）。版が 0.x で仕様が変わりやすいため、版を固定する |
 | サーバーとのデータ同期 | TanStack Query と、標準の fetch | 保存に失敗したとき、画面を操作前に戻す処理を書きやすい（N-04） |
 | CSS | CSS Modules | 追加のライブラリが要らない |
-| 整形・静的チェック | Prettier、ESLint（typescript-eslint の型を使うルール、TanStack Query、Testing Library、jest-dom の追加ルール） | 一般的な組み合わせ。`eslint-plugin-jsx-a11y` は ESLint 10 に未対応のため入れていない（2026-12-08） |
+| 整形・静的チェック | Prettier、ESLint（typescript-eslint の型を使うルール、React Hooks、React Refresh、TanStack Query、Testing Library、jest-dom の追加ルール） | 一般的な組み合わせ。`eslint-plugin-jsx-a11y` は ESLint 10 に未対応のため入れていない（2026-12-08） |
 
 ### テストと開発環境
 
@@ -50,7 +50,7 @@
 |---|---|---|
 | バックエンドのテスト | JUnit、Spring Boot Test、Testcontainers | 本物の PostgreSQL を使ってテストできる |
 | フロントエンドのテスト | Vitest、React Testing Library | Vite と相性がよい |
-| 画面操作のテスト | Playwright | Chrome と Edge の両方で確認できる（N-14） |
+| 画面操作のテスト | Playwright（未導入） | Chrome と Edge の両方で確認できる（N-14） |
 | エディタ | VS Code（Extension Pack for Java、Spring Boot Extension Pack） | 今使っているエディタで開発できる |
 
 ## 確定したバージョン
@@ -93,9 +93,13 @@
 | @tanstack/eslint-plugin-query | 5.108.6 | 同上 |
 | eslint-plugin-testing-library | 7.16.3 | 同上 |
 | eslint-plugin-jest-dom | 5.12.0 | 同上 |
+| eslint-plugin-react-hooks | 7.1.1 | 同上 |
+| eslint-plugin-react-refresh | 0.5.8 | 同上 |
 | Prettier | 3.10.2 | 同上 |
 | Vitest | 5.1.2 | 同上 |
 | React Testing Library | 16.3.3 | 同上 |
+| @testing-library/user-event | 14.6.14 | 同上 |
+| @testing-library/jest-dom | 8.0.0 | 同上 |
 | jsdom | 31.0.1 | 同上 |
 
 `package.json` の `^` は「同じ大きな版の範囲で新しくしてよい」の意味。実際に入る版は `package-lock.json` が決めるので、同じ版を入れ直すには `npm ci` を使う。
@@ -137,6 +141,8 @@ compose.yaml    PostgreSQL の起動設定（使い方は backend/README.md）
 docs/           ドキュメント
 mock/           画面モック
 scripts/        開発サーバーの起動スクリプト
+.github/        Issue と Pull Request のテンプレート
+.claude/        Claude Code の設定（hook、スキル）
 ```
 
 ## 環境構築で入れるもの
