@@ -12,6 +12,7 @@ import {
   toColumns,
   type Columns,
 } from '../../utils/columns'
+import { SaveError } from '../SaveError/SaveError'
 import { AddListForm } from './AddListForm'
 import { BoardListColumn } from './BoardListColumn'
 import { CardDetail } from './CardDetail'
@@ -56,9 +57,9 @@ export function Board() {
   const shown = listOrder ? applyListOrder(withCards, listOrder) : withCards
 
   // ドラッグを終えたときの仮の並びを調べて、場所が変わっていれば保存する
-  function finishDrag(cardId: number, columns: Columns) {
-    const from = findPlace(data!, toColumns(data!), cardId)
-    const to = findPlace(data!, columns, cardId)
+  const finishDrag = (cardId: number, columns: Columns) => {
+    const from = findPlace(data, toColumns(data), cardId)
+    const to = findPlace(data, columns, cardId)
     if (!from || !to || (from.listId === to.listId && from.position === to.position)) {
       setPreview(null)
       return
@@ -69,13 +70,13 @@ export function Board() {
   }
 
   // 離したリストの位置が変わっていれば保存する
-  function finishListDrag(id: string, order: string[]) {
-    const from = data!.lists.findIndex((list) => columnId(list.id) === id)
+  const finishListDrag = (id: string, order: string[]) => {
+    const from = data.lists.findIndex((list) => columnId(list.id) === id)
     const to = order.indexOf(id)
     if (from < 0 || to < 0 || from === to) return
     setListOrder(order)
     moveList.mutate(
-      { listId: data!.lists[from].id, position: to + 1 },
+      { listId: data.lists[from].id, position: to + 1 },
       { onSettled: () => setListOrder(null) },
     )
   }
@@ -108,11 +109,7 @@ export function Board() {
       }}
     >
       <div className={styles.board}>
-        {(moveCard.isError || moveList.isError) && (
-          <p role="alert" className={styles.error}>
-            保存できませんでした。
-          </p>
-        )}
+        {(moveCard.isError || moveList.isError) && <SaveError className={styles.error} />}
         {shown.lists.map((list, index) => (
           <BoardListColumn
             key={list.id}
