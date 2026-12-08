@@ -1,6 +1,7 @@
 import { useRef } from 'react'
-import { pickAnimal, praise } from '../../utils/reward'
+import { isMilestone, pickAnimal, praise } from '../../utils/reward'
 import { Modal } from '../Modal/Modal'
+import { Celebration } from './Celebration'
 import styles from './Reward.module.css'
 
 interface Props {
@@ -14,6 +15,7 @@ export function Reward({ total, onClose }: Props) {
   const closeButton = useRef<HTMLButtonElement>(null)
   const animal = pickAnimal(total)
   const message = praise(total)
+  const milestone = isMilestone(total)
 
   return (
     <Modal
@@ -26,7 +28,8 @@ export function Reward({ total, onClose }: Props) {
         onClose()
       }}
     >
-      <div className={styles.dialog}>
+      {milestone && <Celebration />}
+      <div className={milestone ? `${styles.dialog} ${styles.gorgeous}` : styles.dialog}>
         <p className={styles.animal} role="img" aria-label={animal.name}>
           {animal.emoji}
         </p>

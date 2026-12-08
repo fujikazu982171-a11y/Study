@@ -160,6 +160,26 @@ describe('Board', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it.each([
+    [9, false],
+    [10, true],
+    [20, true],
+    [21, false],
+  ])('%i個目の完了で、豪華な飾りを出すかどうか', async (total, gorgeous) => {
+    mockFetch(json(boardData), json({ totalCompleted: total }), json(boardData))
+    renderBoard()
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: '「今日が期限のカード」を完了' }),
+    )
+    await userEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: '完了' }),
+    )
+    await screen.findByText(`これまでに${total}個完了`)
+
+    expect(screen.queryByTestId('celebration') !== null).toBe(gorgeous)
+  })
+
   it('完了の確認で「キャンセル」を選ぶと、何も送らない', async () => {
     const fetchMock = mockFetch(json(boardData))
     renderBoard()

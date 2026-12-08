@@ -38,9 +38,14 @@ export function pickAnimal(total: number) {
   return animals[(total - 1) % animals.length]
 }
 
+// 10個ごとの節目は、豪華な演出にする
+export function isMilestone(total: number): boolean {
+  return total % 10 === 0
+}
+
 export function praise(total: number): string {
   if (total === 1) return 'はじめての完了！おめでとう！'
-  if (total % 10 === 0) return `ついに${total}個！お祝いだね！`
+  if (isMilestone(total)) return `ついに${total}個！お祝いだね！`
   if (total < 5) return 'よく頑張ってるね！'
   if (total < 10) return 'すごい！その調子！'
   if (total < 30) return 'とってもすごい！'

@@ -3,6 +3,9 @@
 }
 
 .dialog {
+  /* 飾りより手前に出す */
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 320px;
   padding: 24px 16px 16px;
@@ -38,6 +41,23 @@
   border: none;
   border-radius: 6px;
   cursor: pointer;
+}
+
+/* 10個ごとは、金色の枠と光で豪華にする */
+.gorgeous {
+  max-width: 380px;
+  background: linear-gradient(160deg, #fffdf2, #ffe9a8);
+  border: 4px solid #f2c037;
+  box-shadow: 0 0 40px 8px rgba(255, 217, 61, 0.75);
+}
+
+.gorgeous .animal {
+  font-size: 128px;
+}
+
+.gorgeous .message {
+  font-size: 24px;
+  color: #a85300;
 }
 
 @keyframes pop {
