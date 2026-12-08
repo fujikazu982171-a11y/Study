@@ -54,7 +54,7 @@ flowchart LR
 |---|---|
 | [要件定義書](docs/requirements.md) | 目的、スコープ、決定事項、今後の工程 |
 | [ユースケース](docs/requirements/use-cases.md) | 利用の流れ 6 件（UC-01〜UC-06） |
-| [機能要件](docs/requirements/functions.md) | 機能 15 件（F-01〜F-15）と入力のルール |
+| [機能要件](docs/requirements/functions.md) | 機能 16 件（F-01〜F-16）と入力のルール |
 | [画面要件](docs/requirements/screens.md) | ボード画面とカード詳細画面の構成、画面操作 |
 | [データ要件](docs/requirements/data.md) | ボード、リスト、カード、ラベルの関係（ER図）とデータ項目 |
 | [非機能要件](docs/requirements/non-functional.md) | 速さ、安全性などの品質の決まり（N-01〜N-15） |

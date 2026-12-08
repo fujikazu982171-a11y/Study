@@ -28,7 +28,7 @@ class BoardApiTest {
 
 	@BeforeEach
 	void setUp() {
-		jdbc.execute("TRUNCATE cards, labels, lists RESTART IDENTITY CASCADE");
+		jdbc.execute("TRUNCATE cards, labels, lists, completions RESTART IDENTITY CASCADE");
 		// わざと position の逆順で登録し、並び順の確認に使う
 		jdbc.execute("INSERT INTO lists (name, position) VALUES ('B', 2), ('A', 1), ('Empty', 3)");
 		jdbc.execute("INSERT INTO labels (name, color) VALUES ('赤', 'red'), ('青', 'blue')");
@@ -408,6 +408,25 @@ class BoardApiTest {
 		return jdbc.queryForList(
 				"SELECT list_id || ':' || title || '=' || position FROM cards ORDER BY list_id, position",
 				String.class);
+	}
+
+	@Test
+	void completedCardIsRemovedAndCounted() {
+		// id 2 は a1。完了すると、a2 が1番になる
+		assertThat(mvc.post().uri("/api/cards/2/complete")).hasStatusOk().bodyJson()
+			.extractingPath("$.totalCompleted").isEqualTo(1);
+		assertThat(mvc.post().uri("/api/cards/3/complete")).hasStatusOk().bodyJson()
+			.extractingPath("$.totalCompleted").isEqualTo(2);
+		var json = assertThat(mvc.get().uri("/api/board")).bodyJson();
+		json.extractingPath("$.lists[0].cards[*].title").isEqualTo(List.of("a2"));
+		json.extractingPath("$.lists[0].cards[0].position").isEqualTo(1);
+	}
+
+	@Test
+	void unknownOrDeletedCardIsNotCounted() {
+		assertThat(mvc.delete().uri("/api/cards/2")).hasStatus(204);
+		assertThat(mvc.post().uri("/api/cards/2/complete")).hasStatus(404);
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM completions", Integer.class)).isZero();
 	}
 
 	@Test

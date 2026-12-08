@@ -1,0 +1,68 @@
+.overlay {
+  align-items: center;
+}
+
+.dialog {
+  width: 100%;
+  max-width: 320px;
+  padding: 24px 16px 16px;
+  text-align: center;
+  background: #fff8e7;
+  border-radius: 16px;
+  animation: pop 0.35s ease-out;
+}
+
+.animal {
+  margin: 0;
+  font-size: 96px;
+  line-height: 1.2;
+  animation: hop 0.8s ease-in-out 0.35s 3;
+}
+
+.message {
+  margin: 12px 0 4px;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.total {
+  margin: 0;
+  color: #52606d;
+}
+
+.close {
+  margin-top: 16px;
+  padding: 6px 20px;
+  color: #fff;
+  background: #2f6690;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes hop {
+  30% {
+    transform: translateY(-20px) rotate(-8deg);
+  }
+  60% {
+    transform: translateY(0) rotate(8deg);
+  }
+}
+
+/* 画面の動きを減らす設定のときは、動かさない */
+@media (prefers-reduced-motion: reduce) {
+  .dialog,
+  .animal {
+    animation: none;
+  }
+}

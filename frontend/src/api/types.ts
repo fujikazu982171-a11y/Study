@@ -30,6 +30,11 @@ export interface BoardList {
   cards: Card[]
 }
 
+export interface CompleteResult {
+  /** 今回を含む、これまでに完了した個数 */
+  totalCompleted: number
+}
+
 export interface Board {
   lists: BoardList[]
 }

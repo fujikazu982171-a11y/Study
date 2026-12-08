@@ -1,4 +1,4 @@
-import type { Board, Label, SortKey } from './types'
+import type { Board, CompleteResult, Label, SortKey } from './types'
 
 // 通信の共通部分。成功（2xx）でなければ、例外にする
 async function request(url: string, init?: RequestInit): Promise<Response> {
@@ -57,6 +57,12 @@ export const moveCard = (id: number, listId: number, position: number) =>
 // リスト内のカードを、by の順に並べ替える
 export const sortCards = (listId: number, by: SortKey) =>
   send('PUT', `/api/lists/${listId}/card-order`, { by })
+
+// カードを完了する（削除して、完了の個数を1つ増やす）。返るのは、これまでの合計
+export async function completeCard(id: number): Promise<CompleteResult> {
+  const response = await request(`/api/cards/${id}/complete`, { method: 'POST' })
+  return (await response.json()) as CompleteResult
+}
 
 export const deleteCard = (id: number) => send('DELETE', `/api/cards/${id}`)
 

@@ -9,10 +9,11 @@ interface Props {
   group: string
   dragDisabled: boolean
   onOpen: (cardId: number) => void
+  onComplete: (cardId: number) => void
 }
 
 // 文字は React が自動でエスケープして表示する（N-09）
-export function CardItem({ card, index, group, dragDisabled, onOpen }: Props) {
+export function CardItem({ card, index, group, dragDisabled, onOpen, onComplete }: Props) {
   const { ref } = useSortable({
     id: card.id,
     index,
@@ -37,12 +38,27 @@ export function CardItem({ card, index, group, dragDisabled, onOpen }: Props) {
       <button type="button" className={styles.title}>
         {card.title}
       </button>
-      {card.dueDate !== null && (
-        <span className={overdue ? `${styles.due} ${styles.overdue}` : styles.due}>
-          {formatDue(card.dueDate)}
-          {overdue && <span className={styles.srOnly}>（期限切れ）</span>}
-        </span>
-      )}
+      <div className={styles.footer}>
+        {card.dueDate !== null && (
+          <span className={overdue ? `${styles.due} ${styles.overdue}` : styles.due}>
+            {formatDue(card.dueDate)}
+            {overdue && <span className={styles.srOnly}>（期限切れ）</span>}
+          </span>
+        )}
+        {/* data-no-drag でドラッグにせず、stopPropagation で詳細画面が開かないようにする */}
+        <button
+          type="button"
+          className={styles.complete}
+          aria-label={`「${card.title}」を完了`}
+          data-no-drag
+          onClick={(event) => {
+            event.stopPropagation()
+            onComplete(card.id)
+          }}
+        >
+          ✓ 完了
+        </button>
+      </div>
     </li>
   )
 }
