@@ -1,4 +1,4 @@
-import type { Board, Label } from './types'
+import type { Board, Label, SortKey } from './types'
 
 // 通信の共通部分。成功（2xx）でなければ、例外にする
 async function request(url: string, init?: RequestInit): Promise<Response> {
@@ -53,6 +53,10 @@ export const updateCardDescription = (id: number, description: string | null) =>
 // position は、移動先のリストで上から何番目か（1から）
 export const moveCard = (id: number, listId: number, position: number) =>
   send('PUT', `/api/cards/${id}/position`, { listId, position })
+
+// リスト内のカードを、by の順に並べ替える
+export const sortCards = (listId: number, by: SortKey) =>
+  send('PUT', `/api/lists/${listId}/card-order`, { by })
 
 export const deleteCard = (id: number) => send('DELETE', `/api/cards/${id}`)
 

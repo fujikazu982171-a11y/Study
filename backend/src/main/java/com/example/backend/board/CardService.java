@@ -1,6 +1,7 @@
 package com.example.backend.board;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -9,12 +10,13 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.backend.board.dto.CardDto;
 import com.example.backend.board.dto.CreateCardRequest;
 import com.example.backend.board.dto.MoveCardRequest;
+import com.example.backend.board.dto.SortCardsRequest;
 import com.example.backend.board.dto.UpdateCardRequest;
 import com.example.backend.board.dto.UpdateDescriptionRequest;
 import com.example.backend.board.dto.UpdateDueDateRequest;
 
 /**
- * カードの読み取り、登録、更新、移動、削除と、ラベルの付け外し。対象がなければ NotFoundException を投げる。
+ * カードの読み取り、登録、更新、移動、並べ替え、削除と、ラベルの付け外し。対象がなければ NotFoundException を投げる。
  * 1つのメソッドが1つのトランザクションなので、途中で失敗したら何も変わらない
  */
 @Service
@@ -90,6 +92,21 @@ public class CardService {
 		return CardDto.from(card);
 	}
 
+	/** リスト内のカードを期限順か優先度順に並べ、番号を1から付け直す */
+	public void sortCards(Long listId, SortCardsRequest request) {
+		lists.lockPositions();
+		requireList(listId);
+		List<Card> ordered = new ArrayList<>(cards.findByListIdOrderByPositionAsc(listId));
+		Comparator<Card> comparator = switch (request.by()) {
+			// 期限なしは後ろ
+			case DUE_DATE -> Comparator.comparing(Card::getDueDate, Comparator.nullsLast(Comparator.naturalOrder()));
+			case PRIORITY -> Comparator.comparingInt(this::priorityRank);
+		};
+		// sort は、順位が同じカードの前後を入れ替えない（元の順が残る）
+		ordered.sort(comparator);
+		renumber(listId, ordered);
+	}
+
 	/** カードを削除し、残りのカードの番号を1から付け直す */
 	public void deleteCard(Long id) {
 		lists.lockPositions();
@@ -127,6 +144,18 @@ public class CardService {
 		if (!lists.existsById(listId)) {
 			throw new NotFoundException();
 		}
+	}
+
+	/** 優先度の順位。小さいほど前に並ぶ。付けていないカードはいちばん後ろ */
+	private int priorityRank(Card card) {
+		if (card.getLabel() == null) {
+			return 3;
+		}
+		return switch (card.getLabel().getColor()) {
+			case "red" -> 0;
+			case "yellow" -> 1;
+			default -> 2;
+		};
 	}
 
 	private void renumber(Long listId, List<Card> ordered) {

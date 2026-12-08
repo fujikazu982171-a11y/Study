@@ -6,6 +6,7 @@ import { AddCardForm } from './AddCardForm'
 import { CardItem } from './CardItem'
 import { ListDelete } from './ListDelete'
 import { ListName } from './ListName'
+import { ListSort } from './ListSort'
 import styles from './BoardListColumn.module.css'
 
 interface Props {
@@ -36,6 +37,12 @@ export function BoardListColumn({ list, index, onOpenCard, dragDisabled }: Props
         </div>
         <ListDelete listId={list.id} name={list.name} />
       </div>
+      {/* カードが2枚未満のときと、ドラッグの保存中は押せない */}
+      <ListSort
+        listId={list.id}
+        name={list.name}
+        disabled={dragDisabled || list.cards.length < 2}
+      />
       <ul className={styles.cards}>
         {list.cards.map((card, index) => (
           <CardItem

@@ -14,13 +14,14 @@ import org.springframework.web.bind.annotation.RestController;
 import com.example.backend.board.dto.CardDto;
 import com.example.backend.board.dto.CreateCardRequest;
 import com.example.backend.board.dto.MoveCardRequest;
+import com.example.backend.board.dto.SortCardsRequest;
 import com.example.backend.board.dto.UpdateCardRequest;
 import com.example.backend.board.dto.UpdateDescriptionRequest;
 import com.example.backend.board.dto.UpdateDueDateRequest;
 
 import jakarta.validation.Valid;
 
-/** カードの読み取り、登録、更新、移動、削除と、ラベルの付け外しのAPI */
+/** カードの読み取り、登録、更新、移動、並べ替え、削除と、ラベルの付け外しのAPI */
 @RestController
 public class CardController {
 
@@ -59,6 +60,12 @@ public class CardController {
 	@PutMapping("/api/cards/{id}/position")
 	public CardDto moveCard(@PathVariable Long id, @Valid @RequestBody MoveCardRequest request) {
 		return service.moveCard(id, request);
+	}
+
+	@PutMapping("/api/lists/{listId}/card-order")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void sortCards(@PathVariable Long listId, @Valid @RequestBody SortCardsRequest request) {
+		service.sortCards(listId, request);
 	}
 
 	@DeleteMapping("/api/cards/{id}")

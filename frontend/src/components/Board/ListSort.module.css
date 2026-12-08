@@ -1,0 +1,31 @@
+.sort {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.button {
+  padding: 2px 8px;
+  font-size: 12px;
+  background: #fff;
+  border: 1px solid #c1c7d0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.button:hover:enabled {
+  background: #dfe1e6;
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.error {
+  width: 100%;
+  margin: 0;
+  font-size: 12px;
+  color: #b00020;
+}
