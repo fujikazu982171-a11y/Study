@@ -1,12 +1,14 @@
-import { useRef, type KeyboardEvent, type MouseEvent } from 'react'
+import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import type { Card } from '../../api/types'
 import { useLabels } from '../../api/useLabels'
 import {
+  useDeleteCard,
   useUpdateCard,
   useUpdateDescription,
   useUpdateDueDate,
   useUpdateLabel,
 } from '../../api/useUpdateCard'
+import { ConfirmDelete } from './ConfirmDelete'
 import { useFieldSave } from './useFieldSave'
 import styles from './CardDetail.module.css'
 
@@ -63,6 +65,40 @@ export function CardDetail({ card, onClose }: Props) {
       })
   }
 
+  const deleteCard = useDeleteCard(card.id)
+  // 削除の確認画面を出しているか
+  const [confirming, setConfirming] = useState(false)
+  const deleting = useRef(false)
+  const deleteButton = useRef<HTMLButtonElement>(null)
+
+  function openConfirm() {
+    // 前回の失敗メッセージを消す
+    deleteCard.reset()
+    setConfirming(true)
+  }
+
+  function closeConfirm() {
+    setConfirming(false)
+    // フォーカスを戻さないと、Esc が効かなくなる
+    deleteButton.current?.focus()
+  }
+
+  function cancelDelete() {
+    // 削除を送った後は、取りやめられない
+    if (!deleting.current) closeConfirm()
+  }
+
+  function confirmDelete() {
+    if (deleting.current) return
+    deleting.current = true
+    // 取り直しでカードが消えると詳細画面も消えるので、mutate の onSuccess ではなく then で受ける
+    // 成功した後は送り直さないので、印を戻すのは失敗したときだけ
+    void deleteCard.mutateAsync().then(onClose, () => {
+      deleting.current = false
+      closeConfirm()
+    })
+  }
+
   async function close() {
     const results = await Promise.all([
       saveTitle(),
@@ -76,7 +112,10 @@ export function CardDetail({ card, onClose }: Props) {
   function handleKeyDown(event: KeyboardEvent) {
     // 日本語の変換中に押したキーは、変換の操作として扱う
     if (event.nativeEvent.isComposing || event.keyCode === 229) return
-    if (event.key === 'Escape') void close()
+    if (event.key !== 'Escape') return
+    // 確認画面が出ているときは、確認画面だけを閉じる
+    if (confirming) cancelDelete()
+    else void close()
   }
 
   // 「×」や画面の外側を押したときは、先に「欄から外れる」が起きないようにして、
@@ -173,10 +212,24 @@ export function CardDetail({ card, onClose }: Props) {
         {(updateCard.isError ||
           updateDueDate.isError ||
           updateDescription.isError ||
-          updateLabel.isError) && (
+          updateLabel.isError ||
+          deleteCard.isError) && (
           <p role="alert" className={styles.error}>
             保存できませんでした。
           </p>
+        )}
+        <div className={styles.actions}>
+          <button ref={deleteButton} type="button" className={styles.delete} onClick={openConfirm}>
+            削除
+          </button>
+        </div>
+        {confirming && (
+          <ConfirmDelete
+            message={`カード『${card.title}』を削除しますか？`}
+            pending={deleteCard.isPending}
+            onConfirm={confirmDelete}
+            onCancel={cancelDelete}
+          />
         )}
       </div>
     </div>

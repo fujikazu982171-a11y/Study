@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Card } from '../../api/types'
@@ -254,6 +254,62 @@ describe('CardDetail', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('保存できませんでした。')
     expect(red).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  async function openConfirm() {
+    await userEvent.click(screen.getByRole('button', { name: '削除' }))
+    return within(screen.getByRole('alertdialog', { name: 'カード『買い物』を削除しますか？' }))
+  }
+
+  it('削除を押すと確認画面を出し、まだ送信しない', async () => {
+    const fetchMock = mockFetch()
+    renderDetail()
+
+    const confirm = await openConfirm()
+
+    expect(confirm.getByRole('button', { name: 'キャンセル' })).toHaveFocus()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('確認で削除を選ぶと、削除して一覧を取り直し、閉じる', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const { invalidate, onClose } = renderDetail()
+
+    const confirm = await openConfirm()
+    await userEvent.dblClick(confirm.getByRole('button', { name: '削除' }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/cards/5', { method: 'DELETE' })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: boardQueryKey })
+  })
+
+  it.each([
+    ['キャンセル', () => userEvent.click(screen.getByRole('button', { name: 'キャンセル' }))],
+    ['Esc', closeActions.Esc],
+  ])('確認で %s を選ぶと、何も送らず詳細画面は開いたままにする', async (_, action) => {
+    const fetchMock = mockFetch()
+    const { onClose } = renderDetail()
+
+    await openConfirm()
+    await action()
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '削除' })).toHaveFocus()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('削除に失敗したら、メッセージを表示して開いたままにする', async () => {
+    mockFetch(500)
+    const { onClose } = renderDetail()
+
+    const confirm = await openConfirm()
+    await userEvent.click(confirm.getByRole('button', { name: '削除' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('保存できませんでした。')
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('日本語の変換中の Esc では閉じない', () => {

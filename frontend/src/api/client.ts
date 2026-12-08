@@ -60,6 +60,13 @@ export async function updateCardDescription(id: number, description: string | nu
   }
 }
 
+export async function deleteCard(id: number): Promise<void> {
+  const response = await fetch(`/api/cards/${id}`, { method: 'DELETE' })
+  if (!response.ok) {
+    throw new Error(`DELETE /api/cards/${id} failed: ${response.status}`)
+  }
+}
+
 export async function createCard(listId: number, title: string): Promise<void> {
   const response = await fetch(`/api/lists/${listId}/cards`, {
     method: 'POST',
