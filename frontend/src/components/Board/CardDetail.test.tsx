@@ -54,6 +54,8 @@ const request = {
 // 閉じる操作の3通り
 const closeActions = {
   '「×」': () => userEvent.click(screen.getByRole('button', { name: '閉じる' })),
+  // 画面の外側は役割も文字もない要素なので、親の要素をたどる
+  // eslint-disable-next-line testing-library/no-node-access
   画面の外側: () => userEvent.click(screen.getByRole('dialog').parentElement!),
   Esc: () => userEvent.keyboard('{Escape}'),
 }
@@ -258,7 +260,7 @@ describe('CardDetail', () => {
 
   async function openConfirm() {
     await userEvent.click(screen.getByRole('button', { name: '削除' }))
-    return within(screen.getByRole('alertdialog', { name: 'カード『買い物』を削除しますか？' }))
+    return screen.getByRole('alertdialog', { name: 'カード『買い物』を削除しますか？' })
   }
 
   it('削除を押すと確認画面を出し、まだ送信しない', async () => {
@@ -267,7 +269,7 @@ describe('CardDetail', () => {
 
     const confirm = await openConfirm()
 
-    expect(confirm.getByRole('button', { name: 'キャンセル' })).toHaveFocus()
+    expect(within(confirm).getByRole('button', { name: 'キャンセル' })).toHaveFocus()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -277,7 +279,7 @@ describe('CardDetail', () => {
     const { invalidate, onClose } = renderDetail()
 
     const confirm = await openConfirm()
-    await userEvent.dblClick(confirm.getByRole('button', { name: '削除' }))
+    await userEvent.dblClick(within(confirm).getByRole('button', { name: '削除' }))
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/cards/5', { method: 'DELETE' })
@@ -285,8 +287,11 @@ describe('CardDetail', () => {
   })
 
   it.each([
-    ['キャンセル', () => userEvent.click(screen.getByRole('button', { name: 'キャンセル' }))],
-    ['Esc', closeActions.Esc],
+    [
+      'キャンセル',
+      async () => await userEvent.click(screen.getByRole('button', { name: 'キャンセル' })),
+    ],
+    ['Esc', async () => await userEvent.keyboard('{Escape}')],
   ])('確認で %s を選ぶと、何も送らず詳細画面は開いたままにする', async (_, action) => {
     const fetchMock = mockFetch()
     const { onClose } = renderDetail()
@@ -305,7 +310,7 @@ describe('CardDetail', () => {
     const { onClose } = renderDetail()
 
     const confirm = await openConfirm()
-    await userEvent.click(confirm.getByRole('button', { name: '削除' }))
+    await userEvent.click(within(confirm).getByRole('button', { name: '削除' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('保存できませんでした。')
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()

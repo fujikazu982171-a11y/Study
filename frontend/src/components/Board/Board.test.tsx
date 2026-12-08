@@ -94,7 +94,7 @@ describe('Board', () => {
     expect(screen.getByText('読み込み中…')).toBeInTheDocument()
 
     const todo = await screen.findByRole('region', { name: '未着手' })
-    expect(within(todo).getAllByRole('listitem')).toBeTruthy()
+    expect(within(todo).getAllByRole('listitem')).not.toHaveLength(0)
     expect(within(todo).getByText('期限切れのカード')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: '作業中' })).toBeInTheDocument()
     // カードがないリストも表示する

@@ -40,7 +40,7 @@ export function Board() {
         <button
           type="button"
           className={styles.reload}
-          onClick={() => refetch()}
+          onClick={() => void refetch()}
           disabled={isFetching}
         >
           再読み込み
