@@ -138,6 +138,77 @@ describe('Board', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('「✓ 完了」→ 確認で「完了」を選ぶと、動物とほめる言葉を表示する', async () => {
+    const fetchMock = mockFetch(json(boardData), json({ totalCompleted: 2 }), json(boardData))
+    renderBoard()
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: '「今日が期限のカード」を完了' }),
+    )
+    // 詳細画面は開かず、確認画面だけが出る
+    expect(screen.queryByRole('textbox', { name: 'タイトル' })).not.toBeInTheDocument()
+    await userEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: '完了' }),
+    )
+
+    expect(await screen.findByText('よく頑張ってるね！')).toBeInTheDocument()
+    expect(screen.getByText('これまでに2個完了')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'ねこ' })).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledWith('/api/cards/2/complete', { method: 'POST' })
+
+    await userEvent.click(screen.getByRole('button', { name: '閉じる' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [9, false],
+    [10, true],
+    [20, true],
+    [21, false],
+  ])('%i個目の完了で、豪華な飾りを出すかどうか', async (total, gorgeous) => {
+    mockFetch(json(boardData), json({ totalCompleted: total }), json(boardData))
+    renderBoard()
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: '「今日が期限のカード」を完了' }),
+    )
+    await userEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: '完了' }),
+    )
+    await screen.findByText(`これまでに${total}個完了`)
+
+    expect(screen.queryByTestId('celebration') !== null).toBe(gorgeous)
+  })
+
+  it('完了の確認で「キャンセル」を選ぶと、何も送らない', async () => {
+    const fetchMock = mockFetch(json(boardData))
+    renderBoard()
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: '「今日が期限のカード」を完了' }),
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'キャンセル' }))
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('完了の保存に失敗したら、メッセージを表示し、お祝いはしない', async () => {
+    mockFetch(json(boardData), json({}, 500), json(boardData))
+    renderBoard()
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: '「今日が期限のカード」を完了' }),
+    )
+    await userEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: '完了' }),
+    )
+
+    expect(await screen.findByText('保存できませんでした。')).toBeInTheDocument()
+    expect(screen.queryByText(/これまでに/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '今日が期限のカード' })).toBeInTheDocument()
+  })
+
   it('HTML を含むタイトルも文字としてそのまま表示する', async () => {
     mockFetch(json(boardData))
     renderBoard()

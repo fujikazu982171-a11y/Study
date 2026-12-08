@@ -5,13 +5,24 @@ import styles from './ConfirmDelete.module.css'
 
 interface Props {
   message: string
+  /** 実行するボタンの文字。指定しなければ「削除」 */
+  confirmLabel?: string
+  /** 実行するボタンの色。指定しなければ、削除の赤 */
+  confirmTone?: 'delete' | 'complete'
   pending: boolean
   onConfirm: () => void
   onCancel: () => void
 }
 
-// 削除する前の確認画面。Esc は「キャンセル」と同じ扱いにする
-export function ConfirmDelete({ message, pending, onConfirm, onCancel }: Props) {
+// 削除（と、カードが消える完了）の前の確認画面。Esc は「キャンセル」と同じ扱いにする
+export function ConfirmDelete({
+  message,
+  confirmLabel = '削除',
+  confirmTone = 'delete',
+  pending,
+  onConfirm,
+  onCancel,
+}: Props) {
   // Enter の連打で消えないように、最初は「キャンセル」を選んでおく
   const cancelButton = useRef<HTMLButtonElement>(null)
 
@@ -42,11 +53,11 @@ export function ConfirmDelete({ message, pending, onConfirm, onCancel }: Props) 
         <div className={styles.actions}>
           <button
             type="button"
-            className={styles.delete}
+            className={styles[confirmTone]}
             aria-disabled={pending}
             onClick={onConfirm}
           >
-            削除
+            {confirmLabel}
           </button>
           <button
             ref={cancelButton}

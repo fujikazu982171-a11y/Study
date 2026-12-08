@@ -13,10 +13,11 @@ interface Props {
   list: BoardList
   index: number
   onOpenCard: (cardId: number) => void
+  onCompleteCard: (cardId: number) => void
   dragDisabled: boolean
 }
 
-export function BoardListColumn({ list, index, onOpenCard, dragDisabled }: Props) {
+export function BoardListColumn({ list, index, onOpenCard, onCompleteCard, dragDisabled }: Props) {
   // リストは左右に並べ替えられる。つかめるのは上部（handleRef を付けた所）だけ。
   // リスト全体はカードの置き場所でもある。カードが1枚もないリストへ移動するために必要。
   // 優先度を下げて、カードの上に置いたときはカードの位置を使う
@@ -52,6 +53,7 @@ export function BoardListColumn({ list, index, onOpenCard, dragDisabled }: Props
             group={columnId(list.id)}
             dragDisabled={dragDisabled}
             onOpen={onOpenCard}
+            onComplete={onCompleteCard}
           />
         ))}
       </ul>

@@ -16,7 +16,10 @@ import { SaveError } from '../SaveError/SaveError'
 import { AddListForm } from './AddListForm'
 import { BoardListColumn } from './BoardListColumn'
 import { CardDetail } from './CardDetail'
+import { ConfirmDelete } from './ConfirmDelete'
+import { Reward } from './Reward'
 import { sensors } from './sensors'
+import { useCompletion } from './useCompletion'
 import styles from './Board.module.css'
 
 export function Board() {
@@ -29,6 +32,7 @@ export function Board() {
   // リストを並べ替えて保存している間の仮の並び
   const [listOrder, setListOrder] = useState<string[] | null>(null)
   const moveList = useMoveList()
+  const completion = useCompletion()
 
   if (isPending) {
     return <p className={styles.message}>読み込み中…</p>
@@ -53,6 +57,9 @@ export function Board() {
 
   // id だけを覚えて中身はボードのデータから探すので、取り直した後も最新になる
   const openCard = data.lists.flatMap((list) => list.cards).find((card) => card.id === openCardId)
+  const completingCard = data.lists
+    .flatMap((list) => list.cards)
+    .find((card) => card.id === completion.targetId)
   const withCards = preview ? applyColumns(data, preview) : data
   const shown = listOrder ? applyListOrder(withCards, listOrder) : withCards
 
@@ -109,19 +116,35 @@ export function Board() {
       }}
     >
       <div className={styles.board}>
-        {(moveCard.isError || moveList.isError) && <SaveError className={styles.error} />}
+        {(moveCard.isError || moveList.isError || completion.isError) && (
+          <SaveError className={styles.error} />
+        )}
         {shown.lists.map((list, index) => (
           <BoardListColumn
             key={list.id}
             list={list}
             index={index}
             onOpenCard={setOpenCardId}
+            onCompleteCard={completion.ask}
             dragDisabled={moveCard.isPending || moveList.isPending}
           />
         ))}
         <AddListForm />
         {openCard && (
           <CardDetail key={openCard.id} card={openCard} onClose={() => setOpenCardId(null)} />
+        )}
+        {completingCard && (
+          <ConfirmDelete
+            message={`カード『${completingCard.title}』を完了にしますか？完了したカードは削除され、元に戻せません。`}
+            confirmLabel="完了"
+            confirmTone="complete"
+            pending={completion.isPending}
+            onConfirm={completion.confirm}
+            onCancel={completion.cancel}
+          />
+        )}
+        {completion.total !== null && (
+          <Reward total={completion.total} onClose={completion.closeReward} />
         )}
       </div>
     </DragDropProvider>

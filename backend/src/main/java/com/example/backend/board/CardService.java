@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.backend.board.dto.CardDto;
+import com.example.backend.board.dto.CompleteCardResponse;
 import com.example.backend.board.dto.CreateCardRequest;
 import com.example.backend.board.dto.MoveCardRequest;
 import com.example.backend.board.dto.SortCardsRequest;
@@ -16,7 +17,7 @@ import com.example.backend.board.dto.UpdateDescriptionRequest;
 import com.example.backend.board.dto.UpdateDueDateRequest;
 
 /**
- * カードの読み取り、登録、更新、移動、並べ替え、削除と、ラベルの付け外し。対象がなければ NotFoundException を投げる。
+ * カードの読み取り、登録、更新、移動、並べ替え、完了、削除と、ラベルの付け外し。対象がなければ NotFoundException を投げる。
  * 1つのメソッドが1つのトランザクションなので、途中で失敗したら何も変わらない
  */
 @Service
@@ -26,11 +27,14 @@ public class CardService {
 	private final ListRepository lists;
 	private final CardRepository cards;
 	private final LabelRepository labels;
+	private final CompletionRepository completions;
 
-	public CardService(ListRepository lists, CardRepository cards, LabelRepository labels) {
+	public CardService(ListRepository lists, CardRepository cards, LabelRepository labels,
+			CompletionRepository completions) {
 		this.lists = lists;
 		this.cards = cards;
 		this.labels = labels;
+		this.completions = completions;
 	}
 
 	@Transactional(readOnly = true)
@@ -116,6 +120,14 @@ public class CardService {
 		// ラベル自体は残る
 		cards.delete(card);
 		renumber(card.getListId(), rest);
+	}
+
+	/** カードを完了する。削除して、完了の記録を1件増やす */
+	public CompleteCardResponse completeCard(Long id) {
+		// 同じトランザクションなので、削除と記録は、両方成功するか両方取り消される
+		deleteCard(id);
+		completions.save(new Completion());
+		return new CompleteCardResponse(completions.count());
 	}
 
 	/** カードにラベルを付ける */
