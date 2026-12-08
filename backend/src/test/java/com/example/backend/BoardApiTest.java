@@ -355,6 +355,48 @@ class BoardApiTest {
 		assertThat(positions()).containsExactly("1:b1=1", "2:a1=1", "2:a2=2");
 	}
 
+	@Test
+	void cardsAreSortedByDueDateWithoutDateLastAndTiesKeepOrder() {
+		// 上から a1(2026-01-31), a2(なし), a3(2025-12-01), a4(なし), a5(2026-01-31)
+		jdbc.execute("""
+				INSERT INTO cards (list_id, title, due_date, position) VALUES
+				(2, 'a3', DATE '2025-12-01', 3), (2, 'a4', NULL, 4), (2, 'a5', DATE '2026-01-31', 5)""");
+		assertThat(sortCards(2, "{\"by\": \"dueDate\"}")).hasStatus(204);
+		// ほかのリストの b1 は変わらない
+		assertThat(positions()).containsExactly("1:b1=1", "2:a3=1", "2:a1=2", "2:a5=3", "2:a2=4", "2:a4=5");
+	}
+
+	@Test
+	void cardsAreSortedByPriorityWithoutLabelLastAndTiesKeepOrder() {
+		jdbc.execute("INSERT INTO labels (name, color) VALUES ('黄', 'yellow')");
+		// 上から a1(赤), a2(なし), a3(青), a4(黄), a5(赤)。先頭に来るはずの赤を、後ろの方に置く
+		jdbc.execute("""
+				INSERT INTO cards (list_id, title, position, label_id) VALUES
+				(2, 'a3', 3, 2), (2, 'a4', 4, 3), (2, 'a5', 5, 1)""");
+		assertThat(sortCards(2, "{\"by\": \"priority\"}")).hasStatus(204);
+		assertThat(positions()).containsExactly("1:b1=1", "2:a1=1", "2:a5=2", "2:a4=3", "2:a3=4", "2:a2=5");
+	}
+
+	@Test
+	void emptyListCanBeSorted() {
+		assertThat(sortCards(3, "{\"by\": \"priority\"}")).hasStatus(204);
+	}
+
+	@Test
+	void invalidOrUnknownSortChangesNothing() {
+		for (String body : new String[] { "{}", "{\"by\": null}", "{\"by\": \"title\"}" }) {
+			assertThat(sortCards(2, body)).hasStatus(400);
+		}
+		assertThat(sortCards(9999, "{\"by\": \"priority\"}")).hasStatus(404);
+		assertThat(positions()).containsExactly("1:b1=1", "2:a1=1", "2:a2=2");
+	}
+
+	private MockMvcTester.MockMvcRequestBuilder sortCards(long listId, String body) {
+		return mvc.put().uri("/api/lists/{listId}/card-order", listId)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(body);
+	}
+
 	private MockMvcTester.MockMvcRequestBuilder moveCard(long id, String body) {
 		return mvc.put().uri("/api/cards/{id}/position", id)
 			.contentType(MediaType.APPLICATION_JSON)

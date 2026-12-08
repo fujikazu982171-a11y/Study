@@ -2,6 +2,9 @@
 
 export type LabelColor = 'red' | 'yellow' | 'blue'
 
+/** リスト内の並べ替えの基準 */
+export type SortKey = 'dueDate' | 'priority'
+
 export interface Label {
   id: number
   name: string
