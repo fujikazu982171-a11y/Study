@@ -25,10 +25,12 @@ PowerShell で、この `frontend` フォルダに移動して実行する。初
 
 ## 画面を表示する手順
 
-1. プロジェクトの一番上のフォルダで、データベースを起動する: `docker compose up -d`
-2. 動作確認用のデータを入れる（[backend/README.md](../backend/README.md) の「テストデータの投入」）
-3. `backend` フォルダで、バックエンドを起動する: `.\mvnw.cmd spring-boot:run`
-4. `frontend` フォルダで `npm run dev` を実行し、ブラウザ（Chrome / Edge）で <http://127.0.0.1:5173> を開く
+初回は、先に `.env` の用意（[backend/README.md](../backend/README.md) の「データベースの用意」）と `npm install` をする。手順 1、2 は、プロジェクトの一番上のフォルダで実行する。
+
+1. データベースを起動する: `docker compose up -d`
+2. バックエンド（8080）とフロントエンド（5173）を起動する: `.\scripts\start-dev.ps1`
+3. 動作確認用のデータを入れる（[backend/README.md](../backend/README.md) の「テストデータの投入」。**今あるデータはすべて消える**）
+4. ブラウザ（Chrome / Edge）で <http://127.0.0.1:5173> を開く
 
 3 つのリスト（未着手・作業中・完了）と 7 枚のカードが表示されれば成功。期限が過ぎたカードは赤で表示される。
 
