@@ -13,15 +13,15 @@ React 19 + TypeScript 6 + Vite 8 で作る画面。使う技術は[技術選定]
 
 PowerShell で、この `frontend` フォルダに移動して実行する。初回は先に `npm install` をする。
 
-| したいこと | コマンド |
-|---|---|
-| 初回の準備 | `npm install` |
-| 開発サーバーを起動する | `npm run dev` |
-| 停止する | 起動した画面で Ctrl + C |
-| テストする | `npm test` |
-| 静的チェックする | `npm run lint` |
-| 書式をそろえる | `npm run format` |
-| 本番用にビルドする | `npm run build` |
+| したいこと             | コマンド                |
+| ---------------------- | ----------------------- |
+| 初回の準備             | `npm install`           |
+| 開発サーバーを起動する | `npm run dev`           |
+| 停止する               | 起動した画面で Ctrl + C |
+| テストする             | `npm test`              |
+| 静的チェックする       | `npm run lint`          |
+| 書式をそろえる         | `npm run format`        |
+| 本番用にビルドする     | `npm run build`         |
 
 ## 画面を表示する手順
 

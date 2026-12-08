@@ -26,9 +26,7 @@ const boardData: BoardData = {
           description: null,
           dueDate: daysFromToday(-3),
           position: 1,
-          labels: [
-            { id: 1, name: '高', color: 'red' },
-          ],
+          labels: [{ id: 1, name: '高', color: 'red' }],
         },
         {
           id: 2,

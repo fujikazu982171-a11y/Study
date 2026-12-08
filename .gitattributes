@@ -1,0 +1,2 @@
+# Prettier は改行コード LF を前提にするので、Windows でも LF で取り出す
+frontend/** text=auto eol=lf
