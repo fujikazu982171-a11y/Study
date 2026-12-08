@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Board as BoardData } from '../../api/types'
@@ -178,6 +178,34 @@ describe('Board', () => {
     await screen.findByText(`これまでに${total}個完了`)
 
     expect(screen.queryByTestId('celebration') !== null).toBe(gorgeous)
+  })
+
+  it('完了の確認画面で Enter を押すと、完了する', async () => {
+    const fetchMock = mockFetch(json(boardData), json({ totalCompleted: 2 }), json(boardData))
+    renderBoard()
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: '「今日が期限のカード」を完了' }),
+    )
+    const confirm = within(screen.getByRole('alertdialog'))
+    expect(confirm.getByRole('button', { name: '完了' })).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+
+    expect(await screen.findByText('これまでに2個完了')).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledWith('/api/cards/2/complete', { method: 'POST' })
+  })
+
+  it('Enter の押しっぱなしでは、完了の確認画面のボタンは押されない', async () => {
+    mockFetch(json(boardData))
+    renderBoard()
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: '「今日が期限のカード」を完了' }),
+    )
+    const button = within(screen.getByRole('alertdialog')).getByRole('button', { name: '完了' })
+
+    // false は、ブラウザ標準の動き（ボタンを押す）を止めたことを表す
+    expect(fireEvent.keyDown(button, { key: 'Enter', repeat: true })).toBe(false)
   })
 
   it('完了の確認で「キャンセル」を選ぶと、何も送らない', async () => {

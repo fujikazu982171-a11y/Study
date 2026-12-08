@@ -138,6 +138,7 @@ export function Board() {
             message={`カード『${completingCard.title}』を完了にしますか？完了したカードは削除され、元に戻せません。`}
             confirmLabel="完了"
             confirmTone="complete"
+            initialChoice="confirm"
             pending={completion.isPending}
             onConfirm={completion.confirm}
             onCancel={completion.cancel}
