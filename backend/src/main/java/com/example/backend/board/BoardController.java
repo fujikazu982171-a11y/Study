@@ -31,7 +31,7 @@ import com.example.backend.board.Dtos.UpdateListRequest;
 
 import jakarta.validation.Valid;
 
-/** ボードの読み取りと、リストとカードの登録、カードの更新、リスト名の更新と並べ替えのAPI */
+/** ボードの読み取りと、リストとカードの登録、カードの更新と削除、リスト名の更新と並べ替えのAPI */
 @RestController
 public class BoardController {
 
@@ -62,6 +62,14 @@ public class BoardController {
 	@ResponseStatus(HttpStatus.CREATED)
 	public ListDto createList(@Valid @RequestBody CreateListRequest request) {
 		return service.createList(request);
+	}
+
+	@DeleteMapping("/api/cards/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void deleteCard(@PathVariable Long id) {
+		if (!service.deleteCard(id)) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+		}
 	}
 
 	@PatchMapping("/api/lists/{id}")
