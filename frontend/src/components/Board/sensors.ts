@@ -9,8 +9,10 @@ export const sensors = [
         ? [new PointerActivationConstraints.Delay({ value: 250, tolerance: 5 })]
         : [new PointerActivationConstraints.Distance({ value: 5 })],
     // タイトルやリスト名（ボタン）の上からでもドラッグできるようにする。
-    // 入力欄の上では、文字を選ぶ操作ができるように、ドラッグにしない
-    preventActivation: (event) => event.target instanceof HTMLInputElement,
+    // 入力欄の上（文字を選ぶ操作）と、data-no-drag を付けた部分（リストの削除）は、ドラッグにしない
+    preventActivation: (event) =>
+      event.target instanceof HTMLInputElement ||
+      (event.target instanceof Element && event.target.closest('[data-no-drag]') !== null),
   }),
   KeyboardSensor,
 ]

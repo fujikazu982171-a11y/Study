@@ -18,9 +18,11 @@
 | フレームワーク | Spring Boot 4.2 | 最新の安定版で、Java 25 に対応する |
 | ビルド | Maven（Maven Wrapper） | 資料が多い。Maven 本体のインストールが要らない |
 | API | Spring Web MVC（REST、JSON） | Spring の標準 |
+| 動作の確認 | Spring Boot Actuator | `/actuator/health` で、アプリとデータベースの状態を確認できる |
 | DB操作 | Spring Data JPA（Hibernate） | 標準的な方法。入力値をSQLの文に直接つなげずに書ける（N-11） |
 | 入力チェック | Bean Validation | バックエンドで入力のルールを確認する（N-12） |
 | テーブル管理 | Flyway | テーブルの作成と、最初の3リストの登録を1回だけ実行できる（F-14） |
+| 静的チェック | Checkstyle、SpotBugs | 書き方の決まりと、バグになりやすい書き方を `mvnw verify` で確認する |
 
 ### データベース
 
@@ -40,7 +42,7 @@
 | ドラッグ＆ドロップ | dnd kit（`@dnd-kit/react`） | カードの移動とリストの並べ替えに使う（F-07、F-13）。版が 0.x で仕様が変わりやすいため、版を固定する |
 | サーバーとのデータ同期 | TanStack Query と、標準の fetch | 保存に失敗したとき、画面を操作前に戻す処理を書きやすい（N-04） |
 | CSS | CSS Modules | 追加のライブラリが要らない |
-| 整形・静的チェック | Prettier、ESLint | 一般的な組み合わせ |
+| 整形・静的チェック | Prettier、ESLint（typescript-eslint の型を使うルール、TanStack Query、Testing Library、jest-dom の追加ルール） | 一般的な組み合わせ。`eslint-plugin-jsx-a11y` は ESLint 10 に未対応のため入れていない（2026-12-08） |
 
 ### テストと開発環境
 
@@ -66,6 +68,8 @@
 | Flyway | 12.11.0 | Spring Boot が選ぶ版 |
 | PostgreSQL JDBC ドライバー | 42.7.14 | Spring Boot が選ぶ版 |
 | Testcontainers | 2.0.5 | Spring Boot が選ぶ版 |
+| maven-checkstyle-plugin（Checkstyle） | 3.6.0（14.5.0） | `pom.xml` |
+| spotbugs-maven-plugin | 4.10.5.0 | `pom.xml` |
 
 ### データベース
 
@@ -86,6 +90,9 @@
 | TanStack Query | 5.108.6 | 同上 |
 | ESLint | 10.16.0 | 同上 |
 | typescript-eslint | 8.74.0 | 同上 |
+| @tanstack/eslint-plugin-query | 5.108.6 | 同上 |
+| eslint-plugin-testing-library | 7.16.3 | 同上 |
+| eslint-plugin-jest-dom | 5.12.0 | 同上 |
 | Prettier | 3.10.2 | 同上 |
 | Vitest | 5.1.2 | 同上 |
 | React Testing Library | 16.3.3 | 同上 |

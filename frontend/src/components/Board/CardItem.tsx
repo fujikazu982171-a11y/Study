@@ -26,17 +26,13 @@ export function CardItem({ card, index, group, dragDisabled, onOpen }: Props) {
   return (
     // カードのどこを押しても開く。タイトルをボタンにして、キーボードでも開けるようにする
     <li ref={ref} className={styles.card} onClick={() => onOpen(card.id)}>
-      {card.labels.length > 0 && (
-        <ul className={styles.labels} aria-label="優先度">
-          {card.labels.map((label) => (
-            <li
-              key={label.id}
-              className={`${styles.label} ${styles[label.color]}`}
-              title={`優先度: ${label.name}`}
-              aria-label={`優先度: ${label.name}`}
-            />
-          ))}
-        </ul>
+      {card.label && (
+        <span
+          className={`${styles.label} ${styles[card.label.color]}`}
+          role="img"
+          title={`優先度: ${card.label.name}`}
+          aria-label={`優先度: ${card.label.name}`}
+        />
       )}
       <button type="button" className={styles.title}>
         {card.title}

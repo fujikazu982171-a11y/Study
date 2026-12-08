@@ -22,7 +22,7 @@ description: このプロジェクトのバックエンド（Spring Boot、8080�
    ```
 
 3. **動いたことを確かめる**。起動した、という表示だけで済ませない。
-   - `curl http://127.0.0.1:8080/api/health` が `{"status":"ok"}`
+   - `curl http://127.0.0.1:8080/actuator/health` の `status` が `UP`
    - `curl http://127.0.0.1:5173/api/board` が JSON を返す（中継まで通っている証拠）
    - 画面は <http://127.0.0.1:5173>
 
@@ -34,7 +34,7 @@ description: このプロジェクトのバックエンド（Spring Boot、8080�
   Get-NetTCPConnection -LocalPort 8080 -State Listen | ForEach-Object { taskkill /PID $_.OwningProcess /T /F }
   ```
   `/T` は、`mvnw` や `npm` が起動した子プロセスもまとめて止めるために付ける。
-- バックエンドが DB につながらないときは、`.env` の `POSTGRES_PASSWORD` を `DB_PASSWORD` として渡す必要がある（スクリプトは自動で行う）。手で起動するときは忘れない。
+- バックエンドが DB につながらないときは、一番上のフォルダの `.env` を確認する。バックエンドは `backend` フォルダから起動すると `../.env` の値を読む。
 
 ## やってはいけないこと
 

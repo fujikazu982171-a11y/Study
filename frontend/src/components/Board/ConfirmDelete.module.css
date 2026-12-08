@@ -1,13 +1,6 @@
-/* 詳細画面の上に、さらに重ねる */
+/* 詳細画面の上に重ねるときもある。背景の見た目は Modal が持つ */
 .overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background: rgba(0, 0, 0, 0.5);
 }
 
 .dialog {

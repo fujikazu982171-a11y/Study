@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Board as BoardData } from '../../api/types'
+import { boardQueryKey } from '../../api/useBoard'
 import { toDateString } from '../../utils/date'
 import { Board } from './Board'
 
@@ -26,9 +27,7 @@ const boardData: BoardData = {
           description: null,
           dueDate: daysFromToday(-3),
           position: 1,
-          labels: [
-            { id: 1, name: '高', color: 'red' },
-          ],
+          label: { id: 1, name: '高', color: 'red' },
         },
         {
           id: 2,
@@ -37,7 +36,7 @@ const boardData: BoardData = {
           description: null,
           dueDate: daysFromToday(0),
           position: 2,
-          labels: [],
+          label: null,
         },
       ],
     },
@@ -53,7 +52,7 @@ const boardData: BoardData = {
           description: null,
           dueDate: null,
           position: 1,
-          labels: [],
+          label: null,
         },
       ],
     },
@@ -96,7 +95,6 @@ describe('Board', () => {
     expect(screen.getByText('読み込み中…')).toBeInTheDocument()
 
     const todo = await screen.findByRole('region', { name: '未着手' })
-    expect(within(todo).getAllByRole('listitem')).toBeTruthy()
     expect(within(todo).getByText('期限切れのカード')).toBeInTheDocument()
     expect(screen.getByRole('region', { name: '作業中' })).toBeInTheDocument()
     // カードがないリストも表示する
@@ -157,6 +155,31 @@ describe('Board', () => {
     expect(await screen.findByRole('region', { name: '未着手' })).toBeInTheDocument()
     expect(screen.queryByText('データを読み込めませんでした。')).not.toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('表示した後の取り直しに失敗しても、ボードは表示したままにする', async () => {
+    mockFetch(json(boardData), json({}, 500))
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <Board />
+      </QueryClientProvider>,
+    )
+    await screen.findByRole('region', { name: '未着手' })
+
+    await act(() => client.refetchQueries({ queryKey: boardQueryKey }))
+    await waitFor(() => expect(client.getQueryState(boardQueryKey)?.status).toBe('error'))
+
+    expect(screen.getByRole('region', { name: '未着手' })).toBeInTheDocument()
+    expect(screen.queryByText('データを読み込めませんでした。')).not.toBeInTheDocument()
+  })
+
+  it('リストが0件でも、リストを追加できる', async () => {
+    mockFetch(json({ lists: [] }))
+    renderBoard()
+
+    expect(await screen.findByRole('button', { name: '+リスト' })).toBeInTheDocument()
+    expect(screen.queryByRole('region')).not.toBeInTheDocument()
   })
 
   it('ネットワークエラーでも失敗メッセージを表示する', async () => {

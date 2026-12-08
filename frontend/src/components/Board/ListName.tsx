@@ -1,5 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { useUpdateList } from '../../api/useUpdateList'
+import { isComposing } from '../../utils/keyboard'
+import { SaveError } from '../SaveError/SaveError'
 import styles from './ListName.module.css'
 
 interface Props {
@@ -40,8 +42,7 @@ export function ListName({ listId, name }: Props) {
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    // 日本語の変換中に押したキーは、変換の操作として扱う
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return
+    if (isComposing(event)) return
     if (event.key === 'Enter') save()
     if (event.key === 'Escape' && editing.current) cancel()
   }
@@ -68,11 +69,7 @@ export function ListName({ listId, name }: Props) {
           />
         )}
       </h2>
-      {updateList.isError && (
-        <p role="alert" className={styles.error}>
-          保存できませんでした。
-        </p>
-      )}
+      {updateList.isError && <SaveError className={styles.error} />}
     </>
   )
 }

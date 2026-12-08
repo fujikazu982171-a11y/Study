@@ -14,7 +14,7 @@ const card: Card = {
   description: null,
   dueDate: null,
   position: 1,
-  labels: [],
+  label: null,
 }
 
 function mockFetch(status = 200) {
@@ -54,7 +54,8 @@ const request = {
 // 閉じる操作の3通り
 const closeActions = {
   '「×」': () => userEvent.click(screen.getByRole('button', { name: '閉じる' })),
-  画面の外側: () => userEvent.click(screen.getByRole('dialog').parentElement!),
+  // 画面の外側（背景）を押すと、dialog の要素そのものが受け取る
+  画面の外側: () => userEvent.click(screen.getByRole('dialog', { name: 'カード詳細' })),
   Esc: () => userEvent.keyboard('{Escape}'),
 }
 
@@ -63,12 +64,28 @@ afterEach(() => {
 })
 
 describe('CardDetail', () => {
+  it('後ろの画面を操作できない形（モーダル）で開き、タイトル欄を選んだ状態にする', () => {
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal')
+    const { input } = renderDetail()
+
+    expect(showModal).toHaveBeenCalled()
+    expect(screen.getByRole('dialog', { name: 'カード詳細' })).toBeInstanceOf(HTMLDialogElement)
+    expect(input).toHaveFocus()
+    showModal.mockRestore()
+  })
+
+  it('タイトル欄に、見出しの「タイトル」を表示する', () => {
+    renderDetail()
+
+    expect(screen.getByText('タイトル')).toBeVisible()
+  })
+
   it('欄の外を押すと保存して一覧を取り直し、画面は開いたままにする', async () => {
     const fetchMock = mockFetch()
     const { input, invalidate, onClose } = renderDetail()
 
     await retype(input, '　掃除 ')
-    await userEvent.click(screen.getByRole('dialog'))
+    await userEvent.click(screen.getByText('優先度'))
 
     await waitFor(() => expect(input).toHaveValue('掃除'))
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/cards/5', request)
@@ -106,7 +123,7 @@ describe('CardDetail', () => {
     const { input } = renderDetail()
 
     await userEvent.clear(input)
-    await userEvent.click(screen.getByRole('dialog'))
+    await userEvent.click(screen.getByText('優先度'))
 
     expect(input).toHaveValue('買い物')
   })
@@ -204,7 +221,7 @@ describe('CardDetail', () => {
     renderDetail({ ...card, description: 'メモ' })
 
     await userEvent.clear(screen.getByRole('textbox', { name: '説明' }))
-    await userEvent.click(screen.getByRole('dialog'))
+    await userEvent.click(screen.getByText('優先度'))
 
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
       '/api/cards/5/description',
@@ -226,16 +243,11 @@ describe('CardDetail', () => {
   })
 
   it.each([
-    ['付いていない色を押すと、付ける', [], 'false', 'PUT'],
-    [
-      '付いている色を押すと、外す',
-      [{ id: 1, name: '赤', color: 'red' as const }],
-      'true',
-      'DELETE',
-    ],
-  ])('%s', async (_, labels, pressed, method) => {
+    ['付いていない色を押すと、付ける', null, 'false', 'PUT'],
+    ['付いている色を押すと、外す', { id: 1, name: '赤', color: 'red' as const }, 'true', 'DELETE'],
+  ])('%s', async (_, label, pressed, method) => {
     const fetchMock = mockFetch()
-    const { invalidate } = renderDetail({ ...card, labels })
+    const { invalidate } = renderDetail({ ...card, label })
     const red = screen.getByRole('button', { name: '赤' })
     expect(red).toHaveAttribute('aria-pressed', pressed)
 
@@ -258,7 +270,7 @@ describe('CardDetail', () => {
 
   async function openConfirm() {
     await userEvent.click(screen.getByRole('button', { name: '削除' }))
-    return within(screen.getByRole('alertdialog', { name: 'カード『買い物』を削除しますか？' }))
+    return screen.getByRole('alertdialog', { name: 'カード『買い物』を削除しますか？' })
   }
 
   it('削除を押すと確認画面を出し、まだ送信しない', async () => {
@@ -267,7 +279,7 @@ describe('CardDetail', () => {
 
     const confirm = await openConfirm()
 
-    expect(confirm.getByRole('button', { name: 'キャンセル' })).toHaveFocus()
+    expect(within(confirm).getByRole('button', { name: 'キャンセル' })).toHaveFocus()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
@@ -277,7 +289,7 @@ describe('CardDetail', () => {
     const { invalidate, onClose } = renderDetail()
 
     const confirm = await openConfirm()
-    await userEvent.dblClick(confirm.getByRole('button', { name: '削除' }))
+    await userEvent.dblClick(within(confirm).getByRole('button', { name: '削除' }))
 
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/cards/5', { method: 'DELETE' })
@@ -285,8 +297,11 @@ describe('CardDetail', () => {
   })
 
   it.each([
-    ['キャンセル', () => userEvent.click(screen.getByRole('button', { name: 'キャンセル' }))],
-    ['Esc', closeActions.Esc],
+    [
+      'キャンセル',
+      async () => await userEvent.click(screen.getByRole('button', { name: 'キャンセル' })),
+    ],
+    ['Esc', async () => await userEvent.keyboard('{Escape}')],
   ])('確認で %s を選ぶと、何も送らず詳細画面は開いたままにする', async (_, action) => {
     const fetchMock = mockFetch()
     const { onClose } = renderDetail()
@@ -305,7 +320,7 @@ describe('CardDetail', () => {
     const { onClose } = renderDetail()
 
     const confirm = await openConfirm()
-    await userEvent.click(confirm.getByRole('button', { name: '削除' }))
+    await userEvent.click(within(confirm).getByRole('button', { name: '削除' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('保存できませんでした。')
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()

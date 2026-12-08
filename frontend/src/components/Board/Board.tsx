@@ -12,6 +12,7 @@ import {
   toColumns,
   type Columns,
 } from '../../utils/columns'
+import { SaveError } from '../SaveError/SaveError'
 import { AddListForm } from './AddListForm'
 import { BoardListColumn } from './BoardListColumn'
 import { CardDetail } from './CardDetail'
@@ -19,7 +20,7 @@ import { sensors } from './sensors'
 import styles from './Board.module.css'
 
 export function Board() {
-  const { data, isPending, isError, refetch, isFetching } = useBoard()
+  const { data, isPending, isLoadingError, refetch, isFetching } = useBoard()
   // 詳細画面で開いているカード。開いていなければ null
   const [openCardId, setOpenCardId] = useState<number | null>(null)
   // ドラッグ中と保存中だけ使う仮の並び。null なら、データベースから受け取った並びを表示する
@@ -33,14 +34,15 @@ export function Board() {
     return <p className={styles.message}>読み込み中…</p>
   }
 
-  if (isError) {
+  // 一度表示した後の取り直しの失敗では、画面を差し替えない。操作の失敗は「保存できませんでした。」で伝える
+  if (isLoadingError) {
     return (
       <div className={styles.message} role="alert">
         <p>データを読み込めませんでした。</p>
         <button
           type="button"
           className={styles.reload}
-          onClick={() => refetch()}
+          onClick={() => void refetch()}
           disabled={isFetching}
         >
           再読み込み
@@ -55,9 +57,9 @@ export function Board() {
   const shown = listOrder ? applyListOrder(withCards, listOrder) : withCards
 
   // ドラッグを終えたときの仮の並びを調べて、場所が変わっていれば保存する
-  function finishDrag(cardId: number, columns: Columns) {
-    const from = findPlace(data!, toColumns(data!), cardId)
-    const to = findPlace(data!, columns, cardId)
+  const finishDrag = (cardId: number, columns: Columns) => {
+    const from = findPlace(data, toColumns(data), cardId)
+    const to = findPlace(data, columns, cardId)
     if (!from || !to || (from.listId === to.listId && from.position === to.position)) {
       setPreview(null)
       return
@@ -68,13 +70,13 @@ export function Board() {
   }
 
   // 離したリストの位置が変わっていれば保存する
-  function finishListDrag(id: string, order: string[]) {
-    const from = data!.lists.findIndex((list) => columnId(list.id) === id)
+  const finishListDrag = (id: string, order: string[]) => {
+    const from = data.lists.findIndex((list) => columnId(list.id) === id)
     const to = order.indexOf(id)
     if (from < 0 || to < 0 || from === to) return
     setListOrder(order)
     moveList.mutate(
-      { listId: data!.lists[from].id, position: to + 1 },
+      { listId: data.lists[from].id, position: to + 1 },
       { onSettled: () => setListOrder(null) },
     )
   }
@@ -107,11 +109,7 @@ export function Board() {
       }}
     >
       <div className={styles.board}>
-        {(moveCard.isError || moveList.isError) && (
-          <p role="alert" className={styles.error}>
-            保存できませんでした。
-          </p>
-        )}
+        {(moveCard.isError || moveList.isError) && <SaveError className={styles.error} />}
         {shown.lists.map((list, index) => (
           <BoardListColumn
             key={list.id}

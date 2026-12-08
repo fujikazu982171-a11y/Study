@@ -9,11 +9,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface CardRepository extends JpaRepository<Card, Long> {
 
 	/** ラベルも一緒に取得する（カードごとの追加検索を避ける） */
-	@EntityGraph(attributePaths = "labels")
+	@EntityGraph(attributePaths = "label")
 	List<Card> findAllByOrderByListIdAscPositionAsc();
 
-	@EntityGraph(attributePaths = "labels")
-	Optional<Card> findWithLabelsById(Long id);
+	@EntityGraph(attributePaths = "label")
+	Optional<Card> findWithLabelById(Long id);
 
 	/** そのリストのカードを、上から順に取得する */
 	List<Card> findByListIdOrderByPositionAsc(Long listId);

@@ -2,10 +2,9 @@
 // 入力された文字は textContent / value で扱い、HTMLとして解釈させない。
 
 const LABELS = [
-  { id: "red", name: "赤" },
-  { id: "yellow", name: "黄" },
-  { id: "green", name: "緑" },
-  { id: "blue", name: "青" },
+  { id: "red", name: "高" },
+  { id: "yellow", name: "中" },
+  { id: "blue", name: "低" },
 ];
 
 // ---------- データ ----------
@@ -33,7 +32,7 @@ function createList(name, cards = []) {
 let lists = [
   createList("未着手", [
     createCard("要件定義書を見直す", { labels: ["red"], due: dateFromToday(6) }),
-    createCard("ER図をもとにテーブルを考える", { labels: ["blue", "green"] }),
+    createCard("ER図をもとにテーブルを考える", { labels: ["blue"] }),
     createCard("期限が過ぎているカードの例", { due: dateFromToday(-2) }),
     createCard("タイトルが長いカードの例です。折り返して表示されるので、全部の文字を読むことができます"),
   ]),
@@ -45,7 +44,7 @@ let lists = [
     }),
   ]),
   createList("完了", [
-    createCard("要件定義書を作る", { labels: ["green"], due: dateFromToday(-5) }),
+    createCard("要件定義書を作る", { labels: ["blue"], due: dateFromToday(-5) }),
   ]),
 ];
 
@@ -169,7 +168,7 @@ function renderCard(card) {
     const labels = element("div", "card-labels");
     for (const label of LABELS.filter((l) => card.labels.includes(l.id))) {
       const bar = element("span", `card-label ${label.id}`);
-      bar.title = label.name;
+      bar.title = `優先度: ${label.name}`;
       labels.append(bar);
     }
     el.append(labels);
@@ -369,7 +368,8 @@ function updateCard(key, value) {
 
 function toggleLabel(labelId) {
   const { labels } = findCard(openCardId).card;
-  const next = labels.includes(labelId) ? labels.filter((l) => l !== labelId) : [...labels, labelId];
+  // 優先度は1枚に1つ。付いている色を押すと外し、別の色を押すと入れ替える
+  const next = labels.includes(labelId) ? [] : [labelId];
   updateCard("labels", next);
   for (const el of $("detail-labels").children) {
     el.setAttribute("aria-pressed", findCard(openCardId).card.labels.includes(el.dataset.label));

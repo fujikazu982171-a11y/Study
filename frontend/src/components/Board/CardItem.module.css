@@ -11,15 +11,9 @@
   background: #f4f5f7;
 }
 
-.labels {
-  display: flex;
-  gap: 4px;
-  padding: 0;
-  margin: 0 0 6px;
-  list-style: none;
-}
-
 .label {
+  display: block;
+  margin-bottom: 6px;
   width: 40px;
   height: 8px;
   border-radius: 4px;
