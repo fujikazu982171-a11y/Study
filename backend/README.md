@@ -20,7 +20,7 @@ Spring Boot で作る API。使う技術は[技術選定](../docs/design/tech-st
 | 停止する | `docker compose stop` |
 | データも全部消して作り直す | `docker compose down -v` |
 
-`.env` のパスワードを変えた場合は、バックエンドを起動する前に環境変数 `DB_PASSWORD` を同じ値にする（`DB_URL`、`DB_USER` も同様に変えられる）。`.env` は Git に登録しない。
+バックエンドは、`backend` フォルダから起動すると一番上のフォルダの `.env` を読む。環境変数 `DB_URL`、`DB_USER`、`DB_PASSWORD` を設定した場合は、そちらを使う。パスワードの既定値はないので、`.env` がないとデータベースにつながらない。`.env` は Git に登録しない。
 
 ## 使い方
 
@@ -31,13 +31,33 @@ PowerShell で、この `backend` フォルダに移動して実行する。先�
 | 起動する | `.\mvnw.cmd spring-boot:run` |
 | 停止する | 起動した画面で Ctrl + C |
 | テストする | `.\mvnw.cmd test`（Docker が動いている必要がある。テスト用のデータベースは自動で作られて消える） |
+| テストと静的チェックをする | `.\mvnw.cmd verify` |
 
 起動したら、ブラウザで次のURLを開いて確認する。
 
-- <http://127.0.0.1:8080/api/health>: `{"status":"ok"}` なら、バックエンドが動いている
-- <http://127.0.0.1:8080/api/health/db>: `"status":"ok"` なら、データベースにつながっている（つながらないと 503）
+- <http://127.0.0.1:8080/actuator/health>: `"status":"UP"` ならバックエンドが動いていて、`components.db` が `UP` ならデータベースにつながっている（つながらないと 503）
+
+## 静的チェック
+
+`.\mvnw.cmd verify` で、テストの後に次の2つを実行する。指摘があると失敗する。
+
+| 道具 | 見るもの | 設定 |
+|---|---|---|
+| Checkstyle | 書き方の決まり（名前、import、行の長さなど） | [config/checkstyle.xml](config/checkstyle.xml) |
+| SpotBugs | バグになりやすい書き方 | [config/spotbugs-exclude.xml](config/spotbugs-exclude.xml)（問題ないと判断して除くもの。理由を書く） |
+
+## コードの構成
+
+```
+board/       機能ごとの Controller（受付）、Service（処理）、Repository（DB操作）、Entity（テーブルに対応）
+board/dto/   APIでやり取りするJSONの形（1ファイル1型）
+```
+
+エラーの応答は、標準の形（ProblemDetail）で返す。対象がない場合は `NotFoundException`（404）を投げる。
 
 ## 読み取りAPI
+
+カードのラベル（優先度）は `label` に1つ入る。付けていなければ `null`。
 
 | URL | 内容 |
 |---|---|
@@ -69,7 +89,8 @@ PowerShell で、この `backend` フォルダに移動して実行する。先�
 
 | URL | 内容 |
 |---|---|
-| `DELETE /api/cards/{id}` | カードを削除して、204 で返す（本文なし）。ラベルとの結び付きも消える（ラベル自体は残る）。同じリストの残りのカードは番号を1から付け直す。カードが存在しなければ 404 |
+| `DELETE /api/cards/{id}` | カードを削除して、204 で返す（本文なし）。ラベル自体は残る。同じリストの残りのカードは番号を1から付け直す。カードが存在しなければ 404 |
+| `DELETE /api/lists/{id}` | リストを中のカードごと削除して、204 で返す（本文なし）。残りのリストは番号を1から付け直す。リストが存在しなければ 404 |
 
 ## テストデータの投入（開発用）
 
