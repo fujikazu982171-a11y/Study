@@ -1,6 +1,7 @@
 package com.example.backend.board;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,7 +20,7 @@ import com.example.backend.board.dto.UpdateListRequest;
 
 import jakarta.validation.Valid;
 
-/** リストの登録、名前の変更、並べ替えのAPI */
+/** リストの登録、名前の変更、並べ替え、削除のAPI */
 @RestController
 @RequestMapping("/api/lists")
 public class ListController {
@@ -44,6 +45,12 @@ public class ListController {
 	@PutMapping("/{id}/position")
 	public ListPositionDto moveList(@PathVariable Long id, @Valid @RequestBody MoveListRequest request) {
 		return service.moveList(id, request);
+	}
+
+	@DeleteMapping("/{id}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void deleteList(@PathVariable Long id) {
+		service.deleteList(id);
 	}
 
 }

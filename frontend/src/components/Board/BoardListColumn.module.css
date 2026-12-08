@@ -16,5 +16,13 @@
 
 /* リストを並べ替えるときに、つかむ場所 */
 .header {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
   cursor: grab;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
 }

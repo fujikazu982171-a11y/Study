@@ -174,6 +174,14 @@ describe('Board', () => {
     expect(screen.queryByText('データを読み込めませんでした。')).not.toBeInTheDocument()
   })
 
+  it('リストが0件でも、リストを追加できる', async () => {
+    mockFetch(json({ lists: [] }))
+    renderBoard()
+
+    expect(await screen.findByRole('button', { name: '+リスト' })).toBeInTheDocument()
+    expect(screen.queryByRole('region')).not.toBeInTheDocument()
+  })
+
   it('ネットワークエラーでも失敗メッセージを表示する', async () => {
     mockFetch(new TypeError('Failed to fetch'))
     renderBoard()

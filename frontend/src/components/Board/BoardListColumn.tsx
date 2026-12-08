@@ -4,6 +4,7 @@ import type { BoardList } from '../../api/types'
 import { columnId } from '../../utils/columns'
 import { AddCardForm } from './AddCardForm'
 import { CardItem } from './CardItem'
+import { ListDelete } from './ListDelete'
 import { ListName } from './ListName'
 import styles from './BoardListColumn.module.css'
 
@@ -30,7 +31,10 @@ export function BoardListColumn({ list, index, onOpenCard, dragDisabled }: Props
   return (
     <section ref={ref} className={styles.list} aria-label={list.name}>
       <div ref={handleRef} className={styles.header}>
-        <ListName listId={list.id} name={list.name} />
+        <div className={styles.name}>
+          <ListName listId={list.id} name={list.name} />
+        </div>
+        <ListDelete listId={list.id} name={list.name} />
       </div>
       <ul className={styles.cards}>
         {list.cards.map((card, index) => (

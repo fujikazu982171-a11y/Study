@@ -59,3 +59,6 @@ export const deleteCard = (id: number) => send('DELETE', `/api/cards/${id}`)
 // attach が true なら付ける、false なら外す
 export const setCardLabel = (id: number, labelId: number, attach: boolean) =>
   send(attach ? 'PUT' : 'DELETE', `/api/cards/${id}/labels/${labelId}`)
+
+// 中のカードも一緒に削除される
+export const deleteList = (id: number) => send('DELETE', `/api/lists/${id}`)

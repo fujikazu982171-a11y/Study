@@ -402,6 +402,50 @@ class BoardApiTest {
 		assertThat(positions()).containsExactly("1:b1=1", "2:a1=1", "2:a2=2");
 	}
 
+	@Test
+	void deletedListIsRemovedWithItsCardsAndRestAreRenumbered() {
+		assertThat(mvc.delete().uri("/api/lists/2")).hasStatus(204);
+		assertThat(listPositions()).containsExactly("B=1", "Empty=2");
+		// 中のカードは消え、ほかのリストのカードとラベル自体は残る
+		assertThat(positions()).containsExactly("1:b1=1");
+		assertThat(mvc.get().uri("/api/labels")).bodyJson().extractingPath("$.length()").isEqualTo(2);
+	}
+
+	@Test
+	void allListsCanBeDeleted() {
+		for (long id = 1; id <= 3; id++) {
+			assertThat(mvc.delete().uri("/api/lists/{id}", id)).hasStatus(204);
+		}
+		assertThat(mvc.get().uri("/api/board")).bodyJson().extractingPath("$.lists").isEqualTo(List.of());
+	}
+
+	@Test
+	void deletingUnknownListReturns404AndChangesNothing() {
+		assertThat(mvc.delete().uri("/api/lists/9999")).hasStatus(404);
+		assertThat(listPositions()).containsExactly("A=1", "B=2", "Empty=3");
+		assertThat(countCards()).isEqualTo(3);
+	}
+
+	@Test
+	void failureInTheMiddleOfListDeleteChangesNothing() {
+		// 削除の後の番号の付け直しで失敗させる
+		jdbc.execute("""
+				CREATE FUNCTION fail_list_renumber() RETURNS trigger LANGUAGE plpgsql
+				AS $$ BEGIN RAISE EXCEPTION 'test failure'; END $$""");
+		jdbc.execute("""
+				CREATE TRIGGER fail_b_renumber BEFORE UPDATE ON lists FOR EACH ROW
+				WHEN (OLD.name = 'B') EXECUTE FUNCTION fail_list_renumber()""");
+		try {
+			assertThat(mvc.delete().uri("/api/lists/2")).hasFailed();
+		}
+		finally {
+			jdbc.execute("DROP TRIGGER fail_b_renumber ON lists");
+			jdbc.execute("DROP FUNCTION fail_list_renumber");
+		}
+		assertThat(listPositions()).containsExactly("A=1", "B=2", "Empty=3");
+		assertThat(countCards()).isEqualTo(3);
+	}
+
 	// 初期状態は左から A(id=2), B(id=1), Empty(id=3)
 	@Test
 	void movedListIsInsertedAndAllListsAreRenumberedWithoutChangingCards() {
