@@ -1,8 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { setCardLabel, updateCardDescription, updateCardDueDate, updateCardTitle } from './client'
+import {
+  deleteCard,
+  setCardLabel,
+  updateCardDescription,
+  updateCardDueDate,
+  updateCardTitle,
+} from './client'
 import { boardQueryKey } from './useBoard'
 
-// カードの項目を1つ変える。変更できたら、ボードを取り直して画面を最新にする
+// カードを変更・削除する。成功したら、ボードを取り直して画面を最新にする
 function useCardMutation<T>(mutationFn: (value: T) => Promise<void>) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -23,6 +29,10 @@ export function useUpdateLabel(cardId: number) {
   return useCardMutation(({ labelId, attach }: { labelId: number; attach: boolean }) =>
     setCardLabel(cardId, labelId, attach),
   )
+}
+
+export function useDeleteCard(cardId: number) {
+  return useCardMutation<void>(() => deleteCard(cardId))
 }
 
 export function useUpdateDueDate(cardId: number) {

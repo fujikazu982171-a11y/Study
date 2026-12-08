@@ -95,6 +95,21 @@
   resize: vertical;
 }
 
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.delete {
+  padding: 6px 12px;
+  color: #b00020;
+  background: transparent;
+  border: 1px solid #b00020;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
 .error {
   margin: 8px 0 0;
   font-size: 13px;

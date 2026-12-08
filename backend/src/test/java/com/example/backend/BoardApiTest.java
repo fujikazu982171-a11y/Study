@@ -364,6 +364,41 @@ class BoardApiTest {
 				"SELECT list_id || ':' || title || '=' || position FROM cards ORDER BY list_id, position", String.class);
 	}
 
+	@Test
+	void deletedCardIsRemovedAndRestAreRenumbered() {
+		assertThat(mvc.delete().uri("/api/cards/2")).hasStatus(204);
+		assertThat(positions()).containsExactly("1:b1=1", "2:a2=1");
+		assertThat(mvc.get().uri("/api/cards/2")).hasStatus(404);
+		// 結び付きは消えて、ラベル自体は残る
+		assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM card_labels", Integer.class)).isZero();
+		assertThat(mvc.get().uri("/api/labels")).bodyJson().extractingPath("$.length()").isEqualTo(2);
+	}
+
+	@Test
+	void deletingUnknownCardReturns404AndChangesNothing() {
+		assertThat(mvc.delete().uri("/api/cards/9999")).hasStatus(404);
+		assertThat(positions()).containsExactly("1:b1=1", "2:a1=1", "2:a2=2");
+	}
+
+	@Test
+	void failureInTheMiddleOfDeleteChangesNothing() {
+		// 削除の後の番号の付け直しで失敗させる
+		jdbc.execute("""
+				CREATE FUNCTION fail_renumber() RETURNS trigger LANGUAGE plpgsql
+				AS $$ BEGIN RAISE EXCEPTION 'test failure'; END $$""");
+		jdbc.execute("""
+				CREATE TRIGGER fail_a2_renumber BEFORE UPDATE ON cards FOR EACH ROW
+				WHEN (OLD.title = 'a2') EXECUTE FUNCTION fail_renumber()""");
+		try {
+			assertThat(mvc.delete().uri("/api/cards/2")).hasFailed();
+		}
+		finally {
+			jdbc.execute("DROP TRIGGER fail_a2_renumber ON cards");
+			jdbc.execute("DROP FUNCTION fail_renumber");
+		}
+		assertThat(positions()).containsExactly("1:b1=1", "2:a1=1", "2:a2=2");
+	}
+
 	// 初期状態は左から A(id=2), B(id=1), Empty(id=3)
 	@Test
 	void movedListIsInsertedAndAllListsAreRenumberedWithoutChangingCards() {

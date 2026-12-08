@@ -24,7 +24,7 @@ import com.example.backend.board.Dtos.UpdateDescriptionRequest;
 import com.example.backend.board.Dtos.UpdateDueDateRequest;
 import com.example.backend.board.Dtos.UpdateListRequest;
 
-/** ボード・カード・ラベルの読み取りと、リストとカードの登録、カードの更新、リスト名の更新と並べ替え */
+/** ボード・カード・ラベルの読み取りと、リストとカードの登録、カードの更新と削除、リスト名の更新と並べ替え */
 @Service
 @Transactional(readOnly = true)
 public class BoardService {
@@ -120,6 +120,19 @@ public class BoardService {
 			renumber(request.listId(), destination);
 			return CardDto.from(card);
 		});
+	}
+
+	/** カードを削除し、残りのカードの番号を1から付け直す。カードがなければ false を返す */
+	@Transactional
+	public boolean deleteCard(Long id) {
+		return cards.findWithLabelsById(id).map(card -> {
+			List<Card> rest = new ArrayList<>(cards.findByListIdOrderByPositionAsc(card.getListId()));
+			rest.remove(card);
+			// ラベルとの結び付きは一緒に消える。ラベル自体は残る
+			cards.delete(card);
+			renumber(card.getListId(), rest);
+			return true;
+		}).orElse(false);
 	}
 
 	private void renumber(Long listId, List<Card> ordered) {
