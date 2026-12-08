@@ -22,7 +22,6 @@ erDiagram
 - リストを削除すると、中のカードも削除する
 - カードを削除すると、そのカードとラベルの結び付きも削除する（ラベル自体は残る）
 - カードを完了すると、そのカードを削除し、完了の記録を1件残す（記録はカードと結び付けない）
-- テーブル、型、キーは設計工程で決める（ラベルは1枚に1つなので、カードのテーブルがラベルのIDを持つ）
 
 ## データ項目
 
@@ -35,3 +34,16 @@ erDiagram
 | 完了の記録 | ID、完了した日時 |
 
 IDは、データを1件ずつ区別するための番号や記号である。保存先はデータベースとする。
+
+## テーブル
+
+実装したテーブル。型やキーの正確な定義は、Flyway の移行ファイル（[backend/src/main/resources/db/migration](../../backend/src/main/resources/db/migration)）にある。
+
+| テーブル | 列 | 補足 |
+|---|---|---|
+| `lists` | `id`、`name`、`position` | `position` は左から何番目か |
+| `cards` | `id`、`list_id`、`title`、`description`、`due_date`、`position`、`label_id` | `position` はリストの中で上から何番目か。リストを削除すると、中のカードも消える |
+| `labels` | `id`、`name`、`color` | 3件で固定 |
+| `completions` | `id`、`completed_at` | 行の数が、これまでに完了した個数 |
+
+ボードは1つだけなので、ボードのテーブルはない。
