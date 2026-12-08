@@ -19,7 +19,7 @@ import { sensors } from './sensors'
 import styles from './Board.module.css'
 
 export function Board() {
-  const { data, isPending, isError, refetch, isFetching } = useBoard()
+  const { data, isPending, isLoadingError, refetch, isFetching } = useBoard()
   // 詳細画面で開いているカード。開いていなければ null
   const [openCardId, setOpenCardId] = useState<number | null>(null)
   // ドラッグ中と保存中だけ使う仮の並び。null なら、データベースから受け取った並びを表示する
@@ -33,7 +33,8 @@ export function Board() {
     return <p className={styles.message}>読み込み中…</p>
   }
 
-  if (isError) {
+  // 一度表示した後の取り直しの失敗では、画面を差し替えない。操作の失敗は「保存できませんでした。」で伝える
+  if (isLoadingError) {
     return (
       <div className={styles.message} role="alert">
         <p>データを読み込めませんでした。</p>
