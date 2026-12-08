@@ -1,13 +1,7 @@
-/* ボード画面全体を覆い、その上に詳細画面を重ねる */
+/* 背景の見た目は Modal が持つ */
 .overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  display: flex;
   align-items: flex-start;
-  justify-content: center;
-  padding: 80px 16px 16px;
-  background: rgba(0, 0, 0, 0.5);
+  padding-top: 80px;
 }
 
 .dialog {
@@ -21,6 +15,15 @@
 .row {
   display: flex;
   gap: 8px;
+  align-items: center;
+}
+
+.titleField {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
 }
 
 .input {

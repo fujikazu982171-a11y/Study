@@ -1,4 +1,6 @@
-import type { MouseEvent } from 'react'
+import { useRef, type KeyboardEvent, type MouseEvent } from 'react'
+import { isComposing } from '../../utils/keyboard'
+import { Modal } from '../Modal/Modal'
 import styles from './ConfirmDelete.module.css'
 
 interface Props {
@@ -8,16 +10,34 @@ interface Props {
   onCancel: () => void
 }
 
-// 削除する前の確認画面。Esc は、呼び出した画面で受け取る
+// 削除する前の確認画面。Esc は「キャンセル」と同じ扱いにする
 export function ConfirmDelete({ message, pending, onConfirm, onCancel }: Props) {
+  // Enter の連打で消えないように、最初は「キャンセル」を選んでおく
+  const cancelButton = useRef<HTMLButtonElement>(null)
+
   // 確認画面の余白を押しても、フォーカスが外れないようにする（外れると Esc が効かない）
   function handleMouseDown(event: MouseEvent) {
     if (!(event.target instanceof HTMLButtonElement)) event.preventDefault()
   }
 
+  function handleKeyDown(event: KeyboardEvent) {
+    if (isComposing(event) || event.key !== 'Escape') return
+    // 後ろの画面（カード詳細画面）まで閉じないように、ここで止める
+    event.preventDefault()
+    event.stopPropagation()
+    onCancel()
+  }
+
   return (
-    <div className={styles.overlay} onMouseDown={handleMouseDown}>
-      <div className={styles.dialog} role="alertdialog" aria-modal="true" aria-label={message}>
+    <Modal
+      className={styles.overlay}
+      initialFocus={cancelButton}
+      role="alertdialog"
+      aria-label={message}
+      onMouseDown={handleMouseDown}
+      onKeyDown={handleKeyDown}
+    >
+      <div className={styles.dialog}>
         <p className={styles.message}>{message}</p>
         <div className={styles.actions}>
           <button
@@ -28,18 +48,17 @@ export function ConfirmDelete({ message, pending, onConfirm, onCancel }: Props) 
           >
             削除
           </button>
-          {/* Enter の連打で消えないように、最初は「キャンセル」を選んでおく */}
           <button
+            ref={cancelButton}
             type="button"
             className={styles.cancel}
             aria-disabled={pending}
             onClick={onCancel}
-            autoFocus
           >
             キャンセル
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }

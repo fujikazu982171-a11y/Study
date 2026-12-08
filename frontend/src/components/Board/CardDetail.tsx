@@ -8,6 +8,8 @@ import {
   useUpdateDueDate,
   useUpdateLabel,
 } from '../../api/useUpdateCard'
+import { isComposing } from '../../utils/keyboard'
+import { Modal } from '../Modal/Modal'
 import { ConfirmDelete } from './ConfirmDelete'
 import { useFieldSave } from './useFieldSave'
 import styles from './CardDetail.module.css'
@@ -69,7 +71,7 @@ export function CardDetail({ card, onClose }: Props) {
   // 削除の確認画面を出しているか
   const [confirming, setConfirming] = useState(false)
   const deleting = useRef(false)
-  const deleteButton = useRef<HTMLButtonElement>(null)
+  const titleInput = useRef<HTMLInputElement>(null)
 
   function openConfirm() {
     // 前回の失敗メッセージを消す
@@ -79,8 +81,6 @@ export function CardDetail({ card, onClose }: Props) {
 
   function closeConfirm() {
     setConfirming(false)
-    // フォーカスを戻さないと、Esc が効かなくなる
-    deleteButton.current?.focus()
   }
 
   function cancelDelete() {
@@ -110,12 +110,9 @@ export function CardDetail({ card, onClose }: Props) {
   }
 
   function handleKeyDown(event: KeyboardEvent) {
-    // 日本語の変換中に押したキーは、変換の操作として扱う
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return
-    if (event.key !== 'Escape') return
-    // 確認画面が出ているときは、確認画面だけを閉じる
-    if (confirming) cancelDelete()
-    else void close()
+    if (isComposing(event) || event.key !== 'Escape') return
+    event.preventDefault()
+    void close()
   }
 
   // 「×」や画面の外側を押したときは、先に「欄から外れる」が起きないようにして、
@@ -131,27 +128,28 @@ export function CardDetail({ card, onClose }: Props) {
   }
 
   return (
-    <div className={styles.overlay} onMouseDown={handleOverlayMouseDown}>
+    <Modal
+      className={styles.overlay}
+      initialFocus={titleInput}
+      aria-label="カード詳細"
+      onMouseDown={handleOverlayMouseDown}
+      onKeyDown={handleKeyDown}
+    >
       {/* tabIndex があると、余白を押した後でも Esc が効く */}
-      <div
-        className={styles.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-label="カード詳細"
-        tabIndex={-1}
-        onKeyDown={handleKeyDown}
-      >
+      <div className={styles.dialog} tabIndex={-1}>
         <div className={styles.row}>
-          <input
-            className={styles.input}
-            aria-label="タイトル"
-            value={title.draft}
-            onChange={(event) => title.setDraft(event.target.value)}
-            onBlur={() => void saveTitle()}
-            readOnly={updateCard.isPending}
-            maxLength={100}
-            autoFocus
-          />
+          <label className={styles.titleField}>
+            タイトル
+            <input
+              ref={titleInput}
+              className={styles.input}
+              value={title.draft}
+              onChange={(event) => title.setDraft(event.target.value)}
+              onBlur={() => void saveTitle()}
+              readOnly={updateCard.isPending}
+              maxLength={100}
+            />
+          </label>
           <button
             type="button"
             className={styles.close}
@@ -219,7 +217,7 @@ export function CardDetail({ card, onClose }: Props) {
           </p>
         )}
         <div className={styles.actions}>
-          <button ref={deleteButton} type="button" className={styles.delete} onClick={openConfirm}>
+          <button type="button" className={styles.delete} onClick={openConfirm}>
             削除
           </button>
         </div>
@@ -232,6 +230,6 @@ export function CardDetail({ card, onClose }: Props) {
           />
         )}
       </div>
-    </div>
+    </Modal>
   )
 }

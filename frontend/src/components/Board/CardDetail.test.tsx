@@ -54,9 +54,8 @@ const request = {
 // 閉じる操作の3通り
 const closeActions = {
   '「×」': () => userEvent.click(screen.getByRole('button', { name: '閉じる' })),
-  // 画面の外側は役割も文字もない要素なので、親の要素をたどる
-  // eslint-disable-next-line testing-library/no-node-access
-  画面の外側: () => userEvent.click(screen.getByRole('dialog').parentElement!),
+  // 画面の外側（背景）を押すと、dialog の要素そのものが受け取る
+  画面の外側: () => userEvent.click(screen.getByRole('dialog', { name: 'カード詳細' })),
   Esc: () => userEvent.keyboard('{Escape}'),
 }
 
@@ -65,12 +64,28 @@ afterEach(() => {
 })
 
 describe('CardDetail', () => {
+  it('後ろの画面を操作できない形（モーダル）で開き、タイトル欄を選んだ状態にする', () => {
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, 'showModal')
+    const { input } = renderDetail()
+
+    expect(showModal).toHaveBeenCalled()
+    expect(screen.getByRole('dialog', { name: 'カード詳細' })).toBeInstanceOf(HTMLDialogElement)
+    expect(input).toHaveFocus()
+    showModal.mockRestore()
+  })
+
+  it('タイトル欄に、見出しの「タイトル」を表示する', () => {
+    renderDetail()
+
+    expect(screen.getByText('タイトル')).toBeVisible()
+  })
+
   it('欄の外を押すと保存して一覧を取り直し、画面は開いたままにする', async () => {
     const fetchMock = mockFetch()
     const { input, invalidate, onClose } = renderDetail()
 
     await retype(input, '　掃除 ')
-    await userEvent.click(screen.getByRole('dialog'))
+    await userEvent.click(screen.getByText('優先度'))
 
     await waitFor(() => expect(input).toHaveValue('掃除'))
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith('/api/cards/5', request)
@@ -108,7 +123,7 @@ describe('CardDetail', () => {
     const { input } = renderDetail()
 
     await userEvent.clear(input)
-    await userEvent.click(screen.getByRole('dialog'))
+    await userEvent.click(screen.getByText('優先度'))
 
     expect(input).toHaveValue('買い物')
   })
@@ -206,7 +221,7 @@ describe('CardDetail', () => {
     renderDetail({ ...card, description: 'メモ' })
 
     await userEvent.clear(screen.getByRole('textbox', { name: '説明' }))
-    await userEvent.click(screen.getByRole('dialog'))
+    await userEvent.click(screen.getByText('優先度'))
 
     expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
       '/api/cards/5/description',

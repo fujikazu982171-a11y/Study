@@ -1,0 +1,21 @@
+/* <dialog> の既定の見た目を消して、画面全体を覆う背景にする */
+.modal {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 16px;
+  color: inherit;
+  background: rgba(0, 0, 0, 0.5);
+  border: none;
+}
+
+.modal[open] {
+  display: flex;
+  justify-content: center;
+}
+
+.modal::backdrop {
+  background: transparent;
+}
