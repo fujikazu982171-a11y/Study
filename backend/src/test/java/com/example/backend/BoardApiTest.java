@@ -2,6 +2,8 @@ package com.example.backend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,13 +43,13 @@ class BoardApiTest {
 	@Test
 	void boardReturnsListsAndCardsInPositionOrder() {
 		var json = assertThat(mvc.get().uri("/api/board")).hasStatusOk().bodyJson();
-		json.extractingPath("$.lists[*].name").isEqualTo(java.util.List.of("A", "B", "Empty"));
-		json.extractingPath("$.lists[0].cards[*].title").isEqualTo(java.util.List.of("a1", "a2"));
+		json.extractingPath("$.lists[*].name").isEqualTo(List.of("A", "B", "Empty"));
+		json.extractingPath("$.lists[0].cards[*].title").isEqualTo(List.of("a1", "a2"));
 		json.extractingPath("$.lists[0].cards[0].dueDate").isEqualTo("2026-01-31");
 		json.extractingPath("$.lists[0].cards[0].description").isEqualTo("説明");
-		json.extractingPath("$.lists[0].cards[0].labels[*].color").isEqualTo(java.util.List.of("red"));
-		json.extractingPath("$.lists[0].cards[1].labels").isEqualTo(java.util.List.of());
-		json.extractingPath("$.lists[2].cards").isEqualTo(java.util.List.of());
+		json.extractingPath("$.lists[0].cards[0].labels[*].color").isEqualTo(List.of("red"));
+		json.extractingPath("$.lists[0].cards[1].labels").isEqualTo(List.of());
+		json.extractingPath("$.lists[2].cards").isEqualTo(List.of());
 	}
 
 	@Test
@@ -65,7 +67,7 @@ class BoardApiTest {
 	@Test
 	void labelsAreReturned() {
 		var json = assertThat(mvc.get().uri("/api/labels")).hasStatusOk().bodyJson();
-		json.extractingPath("$[*].name").isEqualTo(java.util.List.of("赤", "青"));
+		json.extractingPath("$[*].name").isEqualTo(List.of("赤", "青"));
 	}
 
 	@Test
@@ -75,7 +77,7 @@ class BoardApiTest {
 		json.extractingPath("$.position").isEqualTo(3);
 		assertThat(mvc.get().uri("/api/board")).bodyJson()
 			.extractingPath("$.lists[0].cards[*].title")
-			.isEqualTo(java.util.List.of("a1", "a2", "new"));
+			.isEqualTo(List.of("a1", "a2", "new"));
 	}
 
 	@Test
@@ -97,7 +99,7 @@ class BoardApiTest {
 
 	@Test
 	void invalidTitleReturns400AndIsNotSaved() {
-		var bodies = java.util.List.of("{}", "{\"title\": \"\"}", "{\"title\": \"　　　\"}",
+		var bodies = List.of("{}", "{\"title\": \"\"}", "{\"title\": \"　　　\"}",
 				"{\"title\": \"" + "a".repeat(101) + "\"}");
 		for (String body : bodies) {
 			assertThat(postCard(3, body)).hasStatus(400);
@@ -127,7 +129,7 @@ class BoardApiTest {
 
 	@Test
 	void invalidTitleOnUpdateReturns400AndIsNotChanged() {
-		var bodies = java.util.List.of("{}", "{\"title\": \"\"}", "{\"title\": \"　　　\"}",
+		var bodies = List.of("{}", "{\"title\": \"\"}", "{\"title\": \"　　　\"}",
 				"{\"title\": \"" + "a".repeat(101) + "\"}");
 		for (String body : bodies) {
 			assertThat(patchCard(2, body)).hasStatus(400);
@@ -161,11 +163,12 @@ class BoardApiTest {
 	@Test
 	void invalidDueDateReturns400AndIsNotChanged() {
 		// 項目がない依頼で、期限が消えないことも確認する
-		var bodies = java.util.List.of("{}", "{\"dueDate\": \"2026-02-30\"}", "{\"dueDate\": \"明日\"}");
+		var bodies = List.of("{}", "{\"dueDate\": \"2026-02-30\"}", "{\"dueDate\": \"明日\"}");
 		for (String body : bodies) {
 			assertThat(putDueDate(2, body)).hasStatus(400);
 		}
-		assertThat(mvc.get().uri("/api/cards/2")).bodyJson().extractingPath("$.dueDate").isEqualTo("2026-01-31");
+		assertThat(mvc.get().uri("/api/cards/2")).bodyJson()
+			.extractingPath("$.dueDate").isEqualTo("2026-01-31");
 	}
 
 	@Test
@@ -192,7 +195,7 @@ class BoardApiTest {
 
 	@Test
 	void blankOrNullRemovesDescription() {
-		var bodies = java.util.List.of("{\"description\": null}", "{\"description\": \"\"}",
+		var bodies = List.of("{\"description\": null}", "{\"description\": \"\"}",
 				"{\"description\": \" 　\\n \"}");
 		for (String body : bodies) {
 			jdbc.execute("UPDATE cards SET description = '説明' WHERE id = 2");
@@ -208,7 +211,7 @@ class BoardApiTest {
 
 	@Test
 	void invalidDescriptionReturns400AndIsNotChanged() {
-		var bodies = java.util.List.of("{}", "{\"description\": \"" + "a".repeat(1001) + "\"}");
+		var bodies = List.of("{}", "{\"description\": \"" + "a".repeat(1001) + "\"}");
 		for (String body : bodies) {
 			assertThat(putDescription(2, body)).hasStatus(400);
 		}
@@ -231,7 +234,7 @@ class BoardApiTest {
 		assertThat(mvc.put().uri("/api/cards/1/labels/2")).hasStatusOk();
 		assertThat(mvc.put().uri("/api/cards/1/labels/2")).hasStatusOk();
 		var json = assertThat(mvc.get().uri("/api/cards/1")).bodyJson();
-		json.extractingPath("$.labels[*].name").isEqualTo(java.util.List.of("青"));
+		json.extractingPath("$.labels[*].name").isEqualTo(List.of("青"));
 		json.extractingPath("$.title").isEqualTo("a2");
 	}
 
@@ -239,7 +242,7 @@ class BoardApiTest {
 	void addingAnotherLabelReplacesTheCurrentOne() {
 		assertThat(mvc.put().uri("/api/cards/2/labels/2")).hasStatusOk();
 		assertThat(mvc.get().uri("/api/cards/2")).bodyJson()
-			.extractingPath("$.labels[*].name").isEqualTo(java.util.List.of("青"));
+			.extractingPath("$.labels[*].name").isEqualTo(List.of("青"));
 		assertThat(mvc.get().uri("/api/labels")).bodyJson().extractingPath("$.length()").isEqualTo(2);
 	}
 
@@ -252,7 +255,7 @@ class BoardApiTest {
 		// 付いていないラベルを外しても、失敗にしない
 		assertThat(mvc.delete().uri("/api/cards/2/labels/1")).hasStatusOk();
 		assertThat(mvc.get().uri("/api/cards/2")).bodyJson()
-			.extractingPath("$.labels").isEqualTo(java.util.List.of());
+			.extractingPath("$.labels").isEqualTo(List.of());
 		assertThat(mvc.get().uri("/api/labels")).bodyJson().extractingPath("$.length()").isEqualTo(2);
 	}
 
@@ -269,8 +272,8 @@ class BoardApiTest {
 		assertThat(patchList(2, "{\"name\": \"  　今週　 \"}")).hasStatusOk().bodyJson()
 			.extractingPath("$.name").isEqualTo("今週");
 		var json = assertThat(mvc.get().uri("/api/board")).bodyJson();
-		json.extractingPath("$.lists[*].name").isEqualTo(java.util.List.of("今週", "B", "Empty"));
-		json.extractingPath("$.lists[0].cards[*].title").isEqualTo(java.util.List.of("a1", "a2"));
+		json.extractingPath("$.lists[*].name").isEqualTo(List.of("今週", "B", "Empty"));
+		json.extractingPath("$.lists[0].cards[*].title").isEqualTo(List.of("a1", "a2"));
 	}
 
 	@Test
@@ -359,9 +362,10 @@ class BoardApiTest {
 	}
 
 	/** 「list_id:タイトル=position」を、リスト・順番の順に並べたもの */
-	private java.util.List<String> positions() {
+	private List<String> positions() {
 		return jdbc.queryForList(
-				"SELECT list_id || ':' || title || '=' || position FROM cards ORDER BY list_id, position", String.class);
+				"SELECT list_id || ':' || title || '=' || position FROM cards ORDER BY list_id, position",
+				String.class);
 	}
 
 	@Test
@@ -447,10 +451,10 @@ class BoardApiTest {
 		var json = assertThat(postList("{\"name\": \"　new \"}")).hasStatus(201).bodyJson();
 		json.extractingPath("$.name").isEqualTo("new");
 		json.extractingPath("$.position").isEqualTo(4);
-		json.extractingPath("$.cards").isEqualTo(java.util.List.of());
+		json.extractingPath("$.cards").isEqualTo(List.of());
 		assertThat(mvc.get().uri("/api/board")).bodyJson()
 			.extractingPath("$.lists[*].name")
-			.isEqualTo(java.util.List.of("A", "B", "Empty", "new"));
+			.isEqualTo(List.of("A", "B", "Empty", "new"));
 	}
 
 	@Test
@@ -480,7 +484,7 @@ class BoardApiTest {
 			.content(body);
 	}
 
-	private java.util.List<String> listPositions() {
+	private List<String> listPositions() {
 		return jdbc.queryForList("SELECT name || '=' || position FROM lists ORDER BY position", String.class);
 	}
 

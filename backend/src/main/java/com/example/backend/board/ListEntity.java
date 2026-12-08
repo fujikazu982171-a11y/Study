@@ -29,7 +29,7 @@ public class ListEntity {
 	protected ListEntity() {
 	}
 
-	public ListEntity(String name, int position) {
+	ListEntity(String name, int position) {
 		this.name = name;
 		this.position = position;
 	}
@@ -46,7 +46,7 @@ public class ListEntity {
 		return position;
 	}
 
-	public void changeName(String name) {
+	void changeName(String name) {
 		this.name = name;
 	}
 

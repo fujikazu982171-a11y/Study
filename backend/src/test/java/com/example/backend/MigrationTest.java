@@ -33,17 +33,24 @@ class MigrationTest {
 
 	@Test
 	void deletingListAndCardKeepsLabel() {
-		Long listId = jdbc.queryForObject("insert into lists (name, position) values ('x', 99) returning id", Long.class);
-		Long cardId = jdbc.queryForObject(
-			"insert into cards (list_id, title, position) values (?, 't', 1) returning id", Long.class, listId);
-		Long labelId = jdbc.queryForObject("insert into labels (name, color) values ('l', 'red') returning id", Long.class);
+		Long listId = insert("insert into lists (name, position) values ('x', 99) returning id");
+		Long cardId = insert("insert into cards (list_id, title, position) values (?, 't', 1) returning id", listId);
+		Long labelId = insert("insert into labels (name, color) values ('l', 'red') returning id");
 		jdbc.update("insert into card_labels (card_id, label_id) values (?, ?)", cardId, labelId);
 
 		jdbc.update("delete from lists where id = ?", listId);
 
-		assertThat(jdbc.queryForObject("select count(*) from cards where id = ?", Integer.class, cardId)).isZero();
-		assertThat(jdbc.queryForObject("select count(*) from card_labels", Integer.class)).isZero();
-		assertThat(jdbc.queryForObject("select count(*) from labels where id = ?", Integer.class, labelId)).isEqualTo(1);
+		assertThat(count("select count(*) from cards where id = ?", cardId)).isZero();
+		assertThat(count("select count(*) from card_labels")).isZero();
+		assertThat(count("select count(*) from labels where id = ?", labelId)).isEqualTo(1);
+	}
+
+	private Long insert(String sql, Object... args) {
+		return jdbc.queryForObject(sql, Long.class, args);
+	}
+
+	private Integer count(String sql, Object... args) {
+		return jdbc.queryForObject(sql, Integer.class, args);
 	}
 
 }

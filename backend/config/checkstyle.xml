@@ -5,6 +5,7 @@
 <module name="Checker">
 	<property name="charset" value="UTF-8"/>
 	<property name="severity" value="error"/>
+	<property name="tabWidth" value="4"/>
 	<module name="NewlineAtEndOfFile"/>
 	<module name="LineLength">
 		<property name="max" value="120"/>
