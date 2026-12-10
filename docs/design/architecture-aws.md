@@ -7,108 +7,88 @@
 
 このアプリを AWS で動かすときの構成をまとめる。今の自分のPCでの構成は[アーキテクチャ概要](architecture.md)を参照。認証設定と作業の手順は、AWS デプロイガイド（`docs/aws-deploy-guide.md`）に書く。
 
-## 1. 全体の構成
+## 1. 前提
+
+このアプリはスクールの課題で、使うのは自分だけ。そのため、**料金を請求されないこと**を優先し、サーバー1台の構成にする。
+
+| 条件 | 内容 |
+|---|---|
+| 使うプラン | AWS の Free プラン。有料プランに切り替えない限り、請求されない |
+| 支払いに使うもの | クレジット（登録時に100ドル、追加の作業で最大100ドル） |
+| 期限 | 6か月か、クレジットを使い切るまでの早いほう。過ぎるとアカウントが停止する |
+
+ずっと無料で動かせる構成ではない。期限の後も有料プランに切り替えなければ、90日後にアカウントとデータが消える。
+
+## 2. 全体の構成
+
+EC2（AWS の仮想サーバー）1台の中で、Docker Compose を使い、3つのコンテナを動かす。
 
 ```mermaid
 flowchart LR
-    browser["ブラウザ"]
-    cf["CloudFront<br>利用者の入口"]
-    s3[("S3<br>画面のファイル")]
-    alb["ALB"]
-    ecs["ECS（Fargate）<br>Spring Boot"]
-    rds[("RDS<br>PostgreSQL")]
-    browser -->|HTTPS| cf
-    cf -->|画面| s3
-    cf -->|/api/*| alb
-    alb --> ecs
-    ecs -->|SQL| rds
-```
-
-入口は CloudFront の1つだけなので、自分のPCの構成と同じく CORS の設定は要らない。
-
-## 2. 各サービスの役割
-
-| サービス | 役割 | 自分のPCでの相当 |
-|---|---|---|
-| CloudFront | 利用者の入口。URL を見て、S3 か ALB に振り分ける | Vite の `/api` 中継 |
-| S3 | `npm run build` で作った画面のファイルを置く | Vite（画面を渡す役割） |
-| ALB | 依頼をコンテナに渡し、コンテナが動いているかを確認する | なし |
-| ECS（Fargate） | Spring Boot のコンテナを動かす。台数は1つ | `start-dev.ps1` で起動した Spring Boot |
-| ECR | バックエンドの Docker イメージを保管する | なし |
-| RDS | PostgreSQL を動かす | Docker の PostgreSQL |
-| Secrets Manager | データベースのパスワードを保管する | `.env` |
-| CloudWatch Logs | Spring Boot のログを保管する | ターミナルの表示 |
-
-Vite 開発サーバーは AWS では使わない。
-
-## 3. 通信の流れ
-
-| 順番 | 流れ |
-|---|---|
-| 画面を開く | ブラウザ → CloudFront → S3 から画面のファイルを返す |
-| データを読み書きする | ブラウザ → CloudFront → ALB → Spring Boot → RDS |
-
-画面のファイルを受け取った後、React はブラウザの中で動き、`/api` を呼ぶ。S3 は React を実行しない。
-
-## 4. ネットワーク
-
-VPC（AWS 内の自分専用ネットワーク）を、外とつながる区画と、つながらない区画に分ける。
-
-```mermaid
-flowchart TB
-    cf["CloudFront"]
-    subgraph vpc["VPC"]
-        subgraph public["パブリックサブネット（インターネットとつながる）"]
-            alb["ALB"]
-            ecs["ECS"]
-        end
-        subgraph private["プライベートサブネット（外から届かない）"]
-            rds[("RDS")]
-        end
+    browser["ブラウザ<br>自宅のPC"]
+    subgraph ec2["EC2 1台（Docker Compose）"]
+        nginx["nginx<br>画面のファイルと中継"]
+        api["Spring Boot"]
+        db[("PostgreSQL")]
     end
-    cf --> alb
-    alb -->|8080| ecs
-    ecs -->|5432| rds
+    browser -->|HTTP 80| nginx
+    nginx -->|/api を中継| api
+    api -->|SQL| db
 ```
 
-- ALB と RDS を作るには、2つ以上のアベイラビリティゾーン（同じ地域の別々のデータセンター群）にサブネットが必要
-- ECS をパブリックサブネットに置くのは、NAT Gateway（料金が高い）を使わずに、ECR などへ接続するため。接続はセキュリティグループで制限する
+| 部品 | 役割 | 自分のPCでの相当 |
+|---|---|---|
+| EC2（`t4g.small`、メモリ 2GB） | 3つのコンテナを動かす | 自分のPC |
+| nginx | `npm run build` で作った画面を返し、`/api` を中継する | Vite 開発サーバー |
+| Spring Boot | API の処理 | 同じ |
+| PostgreSQL | データを保存する。データは EC2 のディスク（EBS）に置く | Docker の PostgreSQL |
 
-セキュリティグループ（通信の許可ルール）は次のようにする。
+接続先は nginx だけなので、CORS の設定は要らない。
 
-| 対象 | 受け付ける通信 |
+## 3. ネットワークと安全
+
+| 項目 | 内容 |
 |---|---|
-| ALB | CloudFront からだけ |
-| ECS | ALB からの 8080 だけ |
-| RDS | ECS からの 5432 だけ |
+| ネットワーク | パブリックサブネット1つ |
+| 受け付ける通信 | 自宅の IP アドレスからの 80 番だけ（セキュリティグループ） |
+| サーバーの操作 | SSM Session Manager を使う。SSH の 22 番は開けない |
+| 外に出さないもの | 8080（Spring Boot）と 5432（PostgreSQL）は、コンテナ同士だけで通信する |
+| パスワード | EC2 の中の `.env` に置く。Git には登録しない |
 
-## 5. 安全のための対策
+通信は HTTP（暗号化なし）なので、秘密の情報は入力しない。自宅の IP アドレスが変わったら、設定を直す。
 
-このアプリにはログイン機能がないため、使える人を接続元で制限する。
+## 4. 費用の目安（クレジットから引かれる額）
 
-| 対策 | 内容 |
+動かし続けた場合の概算。**未検証**なので、作る前に AWS Pricing Calculator で確認する。
+
+| 対象 | 1か月の目安 |
 |---|---|
-| 接続元の制限 | CloudFront で、自宅の IP アドレスだけを通す（CloudFront Functions か AWS WAF） |
-| ALB への直接アクセスを防ぐ | CloudFront の IP アドレスだけを許可し、CloudFront が付ける秘密のヘッダーも確認する |
-| 画面のファイル | S3 は公開せず、CloudFront だけが読めるようにする（OAC） |
-| パスワード | Secrets Manager に保管し、ECS の起動時に環境変数として渡す |
+| EC2 `t4g.small` | 約16ドル |
+| パブリック IPv4 アドレス | 約4ドル |
+| EBS（20GB） | 約2ドル |
+| 合計 | 約22ドル |
 
-独自ドメインと証明書を用意しない場合、CloudFront から ALB の区間は HTTP（暗号化なし）になる。
+6か月動かし続けると約130ドルで、最初の100ドルを超える。**使わないときは EC2 を停止するか、`terraform destroy` で削除する。**
 
-## 6. アプリ側の変更
+- 停止: データは残る。ディスクの料金は続く。再開すると IP アドレスが変わる
+- 削除: 料金は止まる。データベースの中身も消える
+
+## 5. アプリ側の変更
 
 | 変更 | 内容 |
 |---|---|
-| Dockerfile | バックエンド用に追加する |
-| 待ち受け | 環境変数 `SERVER_ADDRESS=0.0.0.0` で、コンテナの外から届くようにする。ポートは 8080 のまま |
-| 接続先 | 環境変数 `DB_URL`、`DB_USER`、`DB_PASSWORD` で渡す（今の設定のまま使える） |
-| 動作の確認 | ALB は `/actuator/health` を使う。データベースの接続も含むので、RDS が止まると異常になる |
-| テーブル | 今と同じく、起動時に Flyway が作る |
+| Dockerfile | バックエンドと nginx 用に追加する |
+| 本番用の Compose ファイル | nginx、Spring Boot、PostgreSQL の3つを定義する |
+| 待ち受け | 環境変数 `SERVER_ADDRESS=0.0.0.0` で、ほかのコンテナから届くようにする |
+| 接続先 | 環境変数 `DB_URL`、`DB_USER`、`DB_PASSWORD` で渡す |
 | 要件 | [N-10](../requirements/non-functional.md)（自分のPCからだけ接続できる）を書き換える |
+
+## 6. 使わないことにした構成
+
+CloudFront、S3、ALB、ECS、RDS を組み合わせる構成は、一般的な Web アプリでよく使われる。複数台に増やせて、データベースの管理を AWS に任せられる。ただし、1人で使うこのアプリには大きすぎ、ALB などは置いておくだけでクレジットが減る（月60〜80ドル程度、未検証）。
 
 ## 7. まだ決めていないこと
 
-- 接続元の制限を、CloudFront Functions と AWS WAF のどちらで行うか
-- 独自ドメインを使うか
-- 使わないときに削除する場合、データを残すか（`terraform destroy` で RDS の中身は消える）
-- 費用。ガイドの概算は月60〜80ドル程度だが、未検証。作る前に AWS Pricing Calculator で確認する
+- アプリのファイルを EC2 に渡す方法
+- 自分のアカウントが Free プランかどうか（作る前に、管理画面で確認する）
+- スクールの課題で、使うサービスが指定されていないか
