@@ -62,6 +62,7 @@ flowchart LR
 | [用語集](docs/requirements/glossary.md) | このアプリの用語と、開発の用語 |
 | [技術選定](docs/design/tech-stack.md) | 使う技術、バージョン、構成、フォルダ構成 |
 | [アーキテクチャ概要](docs/design/architecture.md) | 全体の構成、各部分の役割、データの流れ |
+| [アーキテクチャ概要（AWS 版・案）](docs/design/architecture-aws.md) | AWS で動かす場合の構成、通信の流れ、ネットワーク |
 
 ## フォルダ構成
 
