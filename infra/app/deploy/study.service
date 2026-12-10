@@ -1,0 +1,18 @@
+# Spring Boot を、サーバーの起動時に自動で動かす設定（systemd）
+[Unit]
+Description=Study task board (Spring Boot)
+Wants=network-online.target
+After=network-online.target
+# データベースの起動を待てるように、再起動の回数を制限しない
+StartLimitIntervalSec=0
+
+[Service]
+User=study
+EnvironmentFile=/etc/study/app.env
+ExecStart=/usr/bin/java -Xmx512m -jar /opt/study/app.jar
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

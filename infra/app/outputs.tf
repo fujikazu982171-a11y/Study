@@ -25,3 +25,7 @@ output "public_ip" {
 output "db_address" {
   value = aws_db_instance.main.address
 }
+
+output "deploy_bucket" {
+  value = aws_s3_bucket.deploy.bucket
+}

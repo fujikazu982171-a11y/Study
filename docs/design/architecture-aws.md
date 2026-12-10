@@ -3,7 +3,7 @@
 [要件定義書に戻る](../requirements.md)
 
 - 作成日: 2026-12-10
-- 状態: **サーバーの準備まで完了**。アプリのデプロイはまだ
+- 状態: **デプロイ済み**（使わないときは停止する）
 
 このアプリを AWS で動かすときの構成をまとめる。今の自分のPCでの構成は[アーキテクチャ概要](architecture.md)を参照。認証設定と作業の手順は、AWS デプロイガイド（`docs/aws-deploy-guide.md`）に書く。構成は Terraform のコード（`infra/app/`）で作る。
 
@@ -21,7 +21,7 @@
 
 ## 2. 全体の構成
 
-EC2（AWS の仮想サーバー）1台に、必要なソフトを直接入れて動かす。
+EC2（AWS の仮想サーバー）1台に Java と nginx を直接入れて動かし、データは RDS（AWS が管理するデータベース）に保存する。
 
 ```mermaid
 flowchart LR
@@ -29,8 +29,8 @@ flowchart LR
     subgraph ec2["EC2 1台（Amazon Linux 2023）"]
         nginx["nginx<br>画面のファイルと中継"]
         api["Spring Boot<br>Java 25"]
-        db[("PostgreSQL 18")]
     end
+    db[("RDS<br>PostgreSQL 18")]
     browser -->|HTTP 80| nginx
     nginx -->|/api を中継| api
     api -->|SQL| db
@@ -38,10 +38,10 @@ flowchart LR
 
 | 部品 | 役割 | 自分のPCでの相当 |
 |---|---|---|
-| EC2（`t4g.small`、メモリ 2GB、ディスク 10GB） | 3つのソフトを動かす | 自分のPC |
+| EC2（`t4g.small`、メモリ 2GB、ディスク 10GB） | nginx と Spring Boot を動かす | 自分のPC |
 | nginx | `npm run build` で作った画面を返し、`/api` を中継する | Vite 開発サーバー |
 | Spring Boot | API の処理 | 同じ |
-| PostgreSQL | データを EC2 のディスクに保存する | Docker の PostgreSQL |
+| RDS（`db.t4g.micro`、20GB） | PostgreSQL を動かし、データを保存する | Docker の PostgreSQL |
 
 接続先は nginx だけなので、CORS の設定は要らない。
 
@@ -49,8 +49,9 @@ flowchart LR
 
 | 項目 | 内容 |
 |---|---|
-| ネットワーク | VPC、パブリックサブネット1つ、インターネットゲートウェイ |
-| 受け付ける通信 | 自宅の IP アドレスからの 80 番だけ（セキュリティグループ） |
+| ネットワーク | VPC、EC2 用のパブリックサブネット1つ、RDS 用のプライベートサブネット2つ、インターネットゲートウェイ |
+| EC2 が受け付ける通信 | 自宅の IP アドレスからの 80 番だけ（セキュリティグループ） |
+| RDS が受け付ける通信 | EC2 のセキュリティグループからの 5432 番だけ |
 | サーバーの操作 | SSM を使う。SSH の 22 番は開けない |
 | 外に出さないもの | 8080（Spring Boot）と 5432（PostgreSQL） |
 
@@ -60,11 +61,11 @@ flowchart LR
 
 | 項目 | 状態 |
 |---|---|
-| ネットワーク、セキュリティグループ、IAM ロール、EC2 | 作成済み |
-| Java 25、nginx、PostgreSQL 18 | インストール済み |
-| nginx | 自動で起動する。80 番で初期画面が表示されることを確認 |
-| PostgreSQL の初期化と起動 | まだ |
-| アプリの配置、nginx の中継の設定 | まだ |
+| ネットワーク、セキュリティグループ、IAM ロール、EC2、RDS、受け渡し用の S3 | 作成済み |
+| Java 25、nginx、PostgreSQL の接続用クライアント | インストール済み |
+| nginx | 画面を返し、`/api` を Spring Boot に中継する |
+| テーブル | Spring Boot の起動時に Flyway が RDS に作成 |
+| アプリ | 配置済み。サーバーの起動時に自動で動く |
 
 ## 5. 費用の目安（クレジットから引かれる額）
 
@@ -74,22 +75,35 @@ flowchart LR
 |---|---|
 | EC2 `t4g.small` | 起動している間（いちばん大きい） |
 | パブリック IPv4 アドレス | 起動している間 |
-| ディスク 10GB | 停止していてもかかる（月1ドル程度の見込み） |
+| RDS `db.t4g.micro` | 起動している間 |
+| ディスク（EC2 10GB、RDS 20GB） | 停止していてもかかる |
+| S3 | 置いたファイルの分（ごくわずか） |
 
-**使わないときは EC2 を停止する。** 停止してもデータは残るが、再開すると IP アドレスが変わる。`terraform destroy` で削除すると料金は止まり、データは消える。
+**使わないときは EC2 と RDS を停止する**（`.\scripts\deploy.ps1 -Stop`）。停止してもデータは残るが、再開すると IP アドレスが変わる。`terraform destroy` で削除すると料金は止まり、データは消える。
 
-## 6. デプロイで必要なこと
+## 6. デプロイの手順
 
-| 変更 | 内容 |
+自分のPCの PowerShell で、一番上のフォルダから実行する。Docker は要らない。
+
+```powershell
+.\scripts\deploy.ps1        # RDS と EC2 を起動して、ビルドと配置をする
+.\scripts\deploy.ps1 -Stop  # 使い終わったら停止する
+```
+
+流れは次のとおり。
+
+1. 自分のPCで、jar と画面のファイルをビルドする
+2. 非公開の S3 バケットに置く（7日で自動的に消える）
+3. SSM で EC2 に指示し、`infra/app/deploy/deploy.sh` が取り出して配置する
+
+| 置く場所（EC2） | 内容 |
 |---|---|
-| ファイルの受け渡し | 自分のPCでビルドした jar と画面のファイルを、EC2 に渡す（方法は未定） |
-| nginx の設定 | 画面のファイルを返し、`/api` を `127.0.0.1:8080` に中継する |
-| データベース | 初期化し、利用者とパスワードを作る。パスワードは Git に登録しない |
-| 接続先 | 環境変数 `DB_URL`、`DB_USER`、`DB_PASSWORD` で渡す |
-| 自動起動 | Spring Boot と PostgreSQL を、サーバーの起動時に動くようにする |
-| 要件 | [N-10](../requirements/non-functional.md)（自分のPCからだけ接続できる）を書き換える |
+| `/opt/study/app.jar` | バックエンド。`study.service` が `study` という利用者で動かす |
+| `/usr/share/study/` | 画面のファイル |
+| `/etc/nginx/conf.d/study.conf` | nginx の設定 |
+| `/etc/study/app.env` | 接続先とパスワード（管理者だけが読める。デプロイのたびに作り直す） |
 
-待ち受けは `127.0.0.1:8080` のままでよい（nginx が同じサーバーの中から接続する）。
+停止して起動すると、IP アドレスが変わる。RDS は停止しても、7日後に自動で再開する。
 
 ## 7. 使わないことにした構成
 
