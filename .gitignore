@@ -1,2 +1,9 @@
 # パスワードを含むため Git に登録しない（N-13）
 .env
+
+# Terraform の作業ファイル。state には秘密情報が入ることがある
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
