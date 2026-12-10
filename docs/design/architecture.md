@@ -4,7 +4,7 @@
 
 - 作成日: 2026-12-10
 
-このアプリが「どんな部品でできていて、どうつながって動くか」をまとめる。使う技術を選んだ理由とバージョンは[技術選定](tech-stack.md)、API の一覧は [backend/README.md](../../backend/README.md)、テーブルの詳しい内容は[データ要件](../requirements/data.md)に書く。
+このアプリが「どんな部品でできていて、どうつながって動くか」をまとめる。使う技術を選んだ理由とバージョンは[技術選定](tech-stack.md)、API の一覧は [backend/README.md](../../backend/README.md)、テーブルの詳しい内容は[データ要件](../requirements/data.md)に書く。AWS で動かす場合の構成（案）は[アーキテクチャ概要（AWS 版）](architecture-aws.md)にまとめる。
 
 ## 1. 全体の構成
 
