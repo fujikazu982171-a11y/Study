@@ -9,7 +9,7 @@ dnf install -y java-25-amazon-corretto-headless
 dnf install -y nginx
 systemctl enable --now nginx
 
-# データベース（自分のPCと同じ 18）
-dnf install -y postgresql18-server
+# RDS に接続して確認する道具（データベースは RDS を使う）
+dnf install -y postgresql18
 
-# アプリの配置と、データベースの初期化・起動は、デプロイのときに行う
+# アプリの配置は、デプロイのときに行う

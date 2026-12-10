@@ -21,3 +21,7 @@ output "instance_id" {
 output "public_ip" {
   value = aws_instance.app.public_ip
 }
+
+output "db_address" {
+  value = aws_db_instance.main.address
+}
