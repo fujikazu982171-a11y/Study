@@ -1,11 +1,11 @@
 ---
 name: quality-check
-description: このプロジェクト（Trello風タスク管理アプリ）の品質チェックを行う。テストと静的チェック（ESLint、Prettier、型、Checkstyle、SpotBugs）の実行、要件定義書・画面要件などのドキュメントと実装の照合、React と Spring Boot の標準から外れる書き方の指摘をまとめて行う。「品質チェックして」「lint をかけて」「静的チェックして」「レビューして」「ドキュメントと合っているか確認して」「実装がおかしくないか見て」と言われたときや、機能を実装し終えて PR を作る前には、スキル名を指定されなくても必ずこのスキルを使う。
+description: このプロジェクト（Trello風タスク管理アプリ）の品質チェックを行う。テストと静的チェック（ESLint、Prettier、型、Checkstyle、SpotBugs）の実行、Terraform（AWS の構成）とデプロイ用スクリプトの確認、要件定義書・画面要件などのドキュメントと実装の照合、React と Spring Boot の標準から外れる書き方の指摘をまとめて行う。「品質チェックして」「lint をかけて」「静的チェックして」「レビューして」「ドキュメントと合っているか確認して」「実装がおかしくないか見て」「Terraform を確認して」「インフラの設定を確認して」と言われたときや、機能を実装し終えて PR を作る前には、スキル名を指定されなくても必ずこのスキルを使う。
 ---
 
 # 品質チェック
 
-3つを順に確認して、最後にまとめて報告する。**チェックするだけ**の依頼では、ファイルを直さない。直すことも頼まれた場合は、`CLAUDE.md` のとおり Issue とブランチを用意してから直す。
+1〜4を順に確認して、最後にまとめて報告する。**チェックするだけ**の依頼では、ファイルを直さない。直すことも頼まれた場合は、`CLAUDE.md` のとおり Issue とブランチを用意してから直す。
 
 ## 1. テストと静的チェックを実行する
 
@@ -61,11 +61,37 @@ $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Env
 - 重ねて表示する画面は `Modal`（`<dialog>`）を使っているか
 - ボタンや入力欄に、画面を読み上げるソフトが分かる名前があるか（`eslint-plugin-jsx-a11y` は入れていないので、目で確認する）
 
-## 4. 画面で確認する（必要な場合）
+## 4. Terraform とデプロイ用スクリプトを確認する
+
+`infra/app/` がある場合に行う。**チェックでは `apply`、`destroy`、リソースの起動や停止をしない。** `plan` は AWS を読むだけで、中身を変えない。
+
+| 確認 | コマンド（一番上のフォルダから） | 合格の目安 |
+|---|---|---|
+| 書式 | `terraform -chdir=infra/app fmt -check -recursive` | 何も表示されない |
+| 構文 | `terraform -chdir=infra/app validate`（未初期化なら先に `init`） | `Success` |
+| コードと実物の差 | `terraform -chdir=infra/app plan -detailed-exitcode` | 終了コード 0（差なし）。2 は差があるので内容を報告する。削除と作り直しは特に注意する |
+| シェルスクリプト | `bash -n infra/app/user_data.sh`、`bash -n infra/app/deploy/deploy.sh` | エラーがない |
+| PowerShell | `[System.Management.Automation.Language.Parser]::ParseFile()` で `scripts/*.ps1` を読む | 構文エラーがない |
+| 改行 | `git ls-files --eol infra` で、`.sh`、`.service`、`.conf` を見る | `i/lf` |
+
+`plan` には AWS へのログイン（`aws login`）が必要。できない場合は「確認していないこと」に書く。
+
+コードを読んで確認する点:
+
+- **接続の制限（N-10）:** セキュリティグループの受信が、自宅の IP アドレスからの 80 番と、EC2 から RDS への 5432 番だけか。`0.0.0.0/0` の受信がないか
+- **公開の防止:** RDS の `publicly_accessible` が `false`、S3 の公開ブロックが有効か
+- **秘密の情報:** パスワードや鍵がコードにないか。`git ls-files infra` に `.tfstate`、`.tfvars`（見本を除く）、`.tfplan` がないか
+- **権限:** EC2 のロールに、必要以上の権限がないか
+- **料金（無料の範囲を厳守）:** NAT Gateway、ロードバランサー、Elastic IP、Secrets Manager、2台構成（`multi_az`）などの、料金が増えるものがないか。サイズが大きくなっていないか。起動したままのサーバーがないか
+- **ドキュメントとの一致:** `docs/design/architecture-aws.md` の構成図と設定値が、コードと合っているか
+
+`tflint`、`trivy` などの追加の道具は使っていない。入れる場合は、先にユーザーに確認する。
+
+## 5. 画面で確認する（必要な場合）
 
 画面の見た目や操作は、テストだけでは分からない。確認する場合は、スキル `start-servers` で起動する。**開発用データベースのデータを、確認のために消さない**（`backend/dev-data/seed.sql` は全データを消すので、流す前に必ず確認する）。
 
-## 5. 報告の形
+## 6. 報告の形
 
 ```
 ## 結果
