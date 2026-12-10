@@ -61,6 +61,7 @@ flowchart LR
 | [非機能要件](docs/requirements/non-functional.md) | 速さ、安全性などの品質の決まり（N-01〜N-15） |
 | [用語集](docs/requirements/glossary.md) | このアプリの用語と、開発の用語 |
 | [技術選定](docs/design/tech-stack.md) | 使う技術、バージョン、構成、フォルダ構成 |
+| [アーキテクチャ概要](docs/design/architecture.md) | 全体の構成、各部分の役割、データの流れ |
 
 ## フォルダ構成
 
