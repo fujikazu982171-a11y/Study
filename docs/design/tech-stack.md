@@ -53,6 +53,16 @@
 | 画面操作のテスト | Playwright（未導入） | Chrome と Edge の両方で確認できる（N-14） |
 | エディタ | VS Code（Extension Pack for Java、Spring Boot Extension Pack） | 今使っているエディタで開発できる |
 
+### インフラ（AWS）
+
+| 区分 | 採用 | 選んだ理由 |
+|---|---|---|
+| サーバー | EC2（Amazon Linux 2023）1台 | 料金を抑えられる。講座の内容に合わせた |
+| Web サーバー | nginx | 画面のファイルを返し、`/api` を中継する |
+| データベース | RDS for PostgreSQL | 講座の内容。EC2 からだけ接続する |
+| 構成の管理 | Terraform | 同じ環境を作り直せる。作る前に差分を確認できる |
+| サーバーの操作 | SSM、AWS CLI | SSH の鍵とポートが要らない |
+
 ## 確定したバージョン
 
 環境構築（2026-12-07）で実際に入った版。バックエンドは [backend/pom.xml](../../backend/pom.xml)、フロントエンドは [frontend/package-lock.json](../../frontend/package-lock.json)、データベースは [compose.yaml](../../compose.yaml) で固定している。
@@ -110,7 +120,7 @@ dnd kit（`@dnd-kit/react`、`@dnd-kit/dom`、`@dnd-kit/abstract`、`@dnd-kit/he
 
 ## 構成
 
-すべて自分のPCで動かす。
+開発は、すべて自分のPCで動かす。AWS で動かす場合の構成は[インフラ構成](architecture-aws.md)に書く。
 
 ```mermaid
 flowchart LR
@@ -140,7 +150,8 @@ compose.yaml    PostgreSQL の起動設定（使い方は backend/README.md）
 .env.example    .env の見本（.env は Git に登録しない）
 docs/           ドキュメント
 mock/           画面モック
-scripts/        開発サーバーの起動スクリプト
+infra/          AWS の構成（Terraform）
+scripts/        開発サーバーの起動と、AWS へのデプロイのスクリプト
 .github/        Issue と Pull Request のテンプレート
 .claude/        Claude Code の設定（hook、スキル）
 ```

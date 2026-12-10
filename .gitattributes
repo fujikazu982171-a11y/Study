@@ -3,3 +3,7 @@ frontend/** text=auto eol=lf
 
 # EC2 で実行するスクリプトは、改行を LF のままにする
 *.sh text eol=lf
+
+# EC2 に置く設定ファイルも LF にする
+*.service text eol=lf
+infra/app/deploy/*.conf text eol=lf

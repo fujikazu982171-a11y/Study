@@ -1,6 +1,6 @@
 # Trello風タスク管理アプリ
 
-Trello風のタスク管理アプリを作りながら、システム開発の流れ（要件定義 → 設計 → 実装 → テスト）と、Webアプリの技術を学ぶためのプロジェクト。スクールの課題として、自分1人が自分のPCで使う前提で作っている。
+Trello風のタスク管理アプリを作りながら、システム開発の流れ（要件定義 → 設計 → 実装 → テスト）と、Webアプリの技術を学ぶためのプロジェクト。スクールの課題として、自分1人で使う前提で作っている。自分のPCで動かすほか、AWS にデプロイして自宅から使える。
 
 ## 何ができるアプリか
 
@@ -18,12 +18,13 @@ Trello風のタスク管理アプリを作りながら、システム開発の�
 
 | 工程 | 状態 |
 |---|---|
-| 要件定義 | 一通り完成（[要件定義書](docs/requirements.md)は 1.10 版、確認中） |
+| 要件定義 | 一通り完成（[要件定義書](docs/requirements.md)は 1.11 版、確認中） |
 | 設計 | 技術選定の文書まで完成。画面・API・テーブルの設計書は未作成（実装した API は [backend/README.md](backend/README.md)、テーブルは[データ要件](docs/requirements/data.md)にまとめている） |
 | 画面モック | 完成（[mock/](mock/README.md)） |
 | バックエンド | 読み取りAPI、リストとカードの追加、カードのタイトル・期限・説明・ラベルの更新、リスト名の更新、カードの移動、リストの並べ替え、カードとリストの削除、リスト内の期限順・優先度順の並べ替え、カードの完了まで |
 | フロントエンド | ボード画面の表示、リストとカードの追加、カード詳細画面でのタイトル・期限・説明・ラベルの編集、リスト名の編集、カードとリストのドラッグ＆ドロップ、カードとリストの削除、リスト内の期限順・優先度順の並べ替え、カードの完了とお祝いの表示まで |
 | テスト | 自動テストと静的チェックあり。画面操作の自動テスト（Playwright）は未導入 |
+| インフラ（AWS） | Terraform で EC2 と RDS を作り、デプロイするところまで（[インフラ構成](docs/design/architecture-aws.md)） |
 
 ## 使う技術
 
@@ -31,7 +32,8 @@ Trello風のタスク管理アプリを作りながら、システム開発の�
 |---|---|
 | バックエンド | Java 25、Spring Boot 4.2、Maven、Spring Data JPA、Flyway |
 | フロントエンド | React 19、TypeScript 6、Vite 8、TanStack Query |
-| データベース | PostgreSQL 18（Docker で起動） |
+| データベース | PostgreSQL 18（自分のPCでは Docker、AWS では RDS） |
+| インフラ | AWS（EC2、RDS）、nginx、Terraform |
 | テスト | JUnit と Testcontainers、Vitest と React Testing Library |
 
 選んだ理由と、実際に入っているバージョンは[技術選定](docs/design/tech-stack.md)に書いてある。
@@ -62,7 +64,7 @@ flowchart LR
 | [用語集](docs/requirements/glossary.md) | このアプリの用語と、開発の用語 |
 | [技術選定](docs/design/tech-stack.md) | 使う技術、バージョン、構成、フォルダ構成 |
 | [アーキテクチャ概要](docs/design/architecture.md) | 全体の構成、各部分の役割、データの流れ |
-| [アーキテクチャ概要（AWS 版・案）](docs/design/architecture-aws.md) | AWS の無料プラン内で動かす場合の構成、ネットワーク、費用 |
+| [インフラ構成（AWS）](docs/design/architecture-aws.md) | 構成図、主な設定、環境の構築、デプロイと運用、料金 |
 
 ## フォルダ構成
 
@@ -71,7 +73,8 @@ backend/        Spring Boot のプロジェクト（API）。使い方は backen
 frontend/       React のプロジェクト（画面）。使い方は frontend/README.md
 mock/           画面モック（本番のコードには流用しない）
 docs/           要件定義と設計のドキュメント
-scripts/        開発サーバーの起動スクリプト
+infra/          AWS の構成（Terraform）。説明は docs/design/architecture-aws.md
+scripts/        開発サーバーの起動と、AWS へのデプロイのスクリプト
 compose.yaml    PostgreSQL の起動設定
 .env.example    .env の見本（.env は Git に登録しない）
 .github/        Issue と Pull Request のテンプレート
@@ -135,6 +138,32 @@ PowerShell で、プロジェクトの一番上のフォルダから実行する
 Claude Code では、スキル `quality-check`（`.claude/skills/quality-check/SKILL.md`）で、チェックとドキュメントとの照合をまとめて行える。
 
 そのほかのコマンドは、[backend/README.md](backend/README.md) と [frontend/README.md](frontend/README.md) にある。
+
+## AWS で動かす
+
+自宅の IP アドレスからだけ接続できる形で、AWS（シドニー）の EC2 1台と RDS で動かす。
+
+```mermaid
+flowchart LR
+    browser["ブラウザ<br>自宅のPC"]
+    subgraph ec2["EC2"]
+        nginx["nginx :80"]
+        api["Spring Boot :8080"]
+    end
+    db[("RDS<br>PostgreSQL")]
+    browser -->|HTTP| nginx
+    nginx -->|/api を中継| api
+    api --> db
+```
+
+初回の準備と環境の作り方は、[インフラ構成](docs/design/architecture-aws.md)にある。環境を作った後は、次で操作する。
+
+```powershell
+.\scripts\deploy.ps1        # 起動して、ビルドと配置をする
+.\scripts\deploy.ps1 -Stop  # 使い終わったら停止する
+```
+
+起動している間は AWS のクレジットが減るので、使い終わったら停止する。
 
 ## 開発の進め方
 

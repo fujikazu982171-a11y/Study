@@ -4,11 +4,11 @@
 
 - 作成日: 2026-12-10
 
-このアプリが「どんな部品でできていて、どうつながって動くか」をまとめる。使う技術を選んだ理由とバージョンは[技術選定](tech-stack.md)、API の一覧は [backend/README.md](../../backend/README.md)、テーブルの詳しい内容は[データ要件](../requirements/data.md)に書く。AWS で動かす場合の構成（案）は[アーキテクチャ概要（AWS 版）](architecture-aws.md)にまとめる。
+このアプリが「どんな部品でできていて、どうつながって動くか」をまとめる。使う技術を選んだ理由とバージョンは[技術選定](tech-stack.md)、API の一覧は [backend/README.md](../../backend/README.md)、テーブルの詳しい内容は[データ要件](../requirements/data.md)に書く。AWS で動かす場合の構成は[インフラ構成](architecture-aws.md)にまとめる。
 
 ## 1. 全体の構成
 
-ブラウザ、フロントエンド、バックエンド、データベースの4つでできている。すべて自分のPCで動かす。
+ブラウザ、フロントエンド、バックエンド、データベースの4つでできている。ここでは、自分のPCで動かす場合を説明する。
 
 ```mermaid
 flowchart LR
